@@ -72,7 +72,6 @@ class Curso
     // ==========================================
     // CREAR CURSO CON MÓDULOS Y LECCIONES
     // ==========================================
-
     public function crearCurso(
         array $datos,
         int $idInstructor
@@ -82,104 +81,140 @@ class Curso
 
             $this->conexion->beginTransaction();
 
-            // 1. Insertar curso
-
+            // 1. Crear curso
             $sqlCurso = "
-            INSERT INTO cursos (
-                id_categoria,
-                id_instructor,
-                nombre_curso,
-                descripcion,
-                precio_curso,
-                nivel,
-                video_url,
-                estatus
-            ) VALUES (
-                :categoria,
-                :instructor,
-                :nombre,
-                :descripcion,
-                :precio,
-                :nivel,
-                :video,
-                1
-            )
-        ";
+                INSERT INTO cursos (
+                    id_categoria,
+                    id_instructor,
+                    nombre_curso,
+                    descripcion,
+                    precio_curso,
+                    nivel,
+                    estatus
+                ) VALUES (
+                    :categoria,
+                    :instructor,
+                    :nombre,
+                    :descripcion,
+                    :precio,
+                    :nivel,
+                    1
+                )
+            ";
 
             $stmtCurso = $this->conexion->prepare($sqlCurso);
 
-           $stmtCurso->execute([
+            $stmtCurso->execute([
                 'categoria' => $datos['categoria'],
                 'instructor' => $idInstructor,
                 'nombre' => $datos['titulo'],
                 'descripcion' => $datos['descripcion'],
                 'precio' => $datos['precio'],
-                'nivel' => $datos['nivel'],
-                'video' => $datos['video']
+                'nivel' => $datos['nivel']
             ]);
 
             $idCurso = (int) $this->conexion->lastInsertId();
 
-            // 2. Preparar inserción de módulos
+            // 2. Guardar video de presentación en multimedia
+            if (!empty($datos['video'])) {
 
-            $sqlModulo = "
+                $stmtVideo = $this->conexion->prepare("
+                    INSERT INTO multimedia (
+                        id_curso,
+                        id_leccion,
+                        link_multimedia,
+                        tipo
+                    ) VALUES (
+                        :curso,
+                        NULL,
+                        :video,
+                        'Video de presentación'
+                    )
+                ");
+
+                $stmtVideo->execute([
+                    'curso' => $idCurso,
+                    'video' => $datos['video']
+                ]);
+            }
+
+            // 3. Preparar consultas
+            $stmtModulo = $this->conexion->prepare("
                 INSERT INTO modulos (
-                    id_curso,
-                    titulo,
-                    orden
+                    id_curso, titulo, orden
                 ) VALUES (
-                    :curso,
-                    :titulo,
-                    :orden
+                    :curso, :titulo, :orden
                 )
-            ";
+            ");
 
-            $stmtModulo = $this->conexion->prepare($sqlModulo);
-
-            // 3. Preparar inserción de lecciones
-
-            $sqlLeccion = "
+            $stmtLeccion = $this->conexion->prepare("
                 INSERT INTO lecciones (
-                    id_curso,
-                    id_modulo,
-                    titulo,
-                    orden
+                    id_curso, id_modulo, titulo, orden
                 ) VALUES (
-                    :curso,
-                    :modulo,
-                    :titulo,
-                    :orden
+                    :curso, :modulo, :titulo, :orden
                 )
-            ";
+            ");
 
-            $stmtLeccion = $this->conexion->prepare($sqlLeccion);
+            $stmtPregunta = $this->conexion->prepare("
+                INSERT INTO preguntas (
+                    id_leccion, pregunta
+                ) VALUES (
+                    :leccion, :pregunta
+                )
+            ");
 
-            // 4. Recorrer módulos
+            $stmtRespuesta = $this->conexion->prepare("
+                INSERT INTO respuestas (
+                    id_pregunta, respuesta, es_correcta
+                ) VALUES (
+                    :pregunta, :respuesta, :correcta
+                )
+            ");
 
-            foreach ($datos['modulos'] as $indice => $modulo) {
+            // 4. Guardar módulos, lecciones y evaluaciones
+            foreach ($datos['modulos'] as $indiceModulo => $modulo) {
 
                 $stmtModulo->execute([
                     'curso' => $idCurso,
                     'titulo' => $modulo['titulo'],
-                    'orden' => $indice + 1
+                    'orden' => $indiceModulo + 1
                 ]);
 
                 $idModulo = (int) $this->conexion->lastInsertId();
 
-                // 5. Recorrer lecciones del módulo
-
-                foreach ($modulo['lecciones'] as $orden => $leccion) {
+                foreach ($modulo['lecciones'] as $indiceLeccion => $leccion) {
 
                     $stmtLeccion->execute([
                         'curso' => $idCurso,
                         'modulo' => $idModulo,
-                        'titulo' => $leccion,
-                        'orden' => $orden + 1
+                        'titulo' => $leccion['titulo'],
+                        'orden' => $indiceLeccion + 1
                     ]);
+
+                    $idLeccion = (int) $this->conexion->lastInsertId();
+
+                    foreach ($leccion['preguntas'] as $pregunta) {
+
+                        $stmtPregunta->execute([
+                            'leccion' => $idLeccion,
+                            'pregunta' => $pregunta['pregunta']
+                        ]);
+
+                        $idPregunta = (int) $this->conexion->lastInsertId();
+
+                        foreach ($pregunta['respuestas'] as $indice => $respuesta) {
+
+                            $stmtRespuesta->execute([
+                                'pregunta' => $idPregunta,
+                                'respuesta' => $respuesta,
+                                'correcta' => (
+                                    $indice === (int) $pregunta['correcta']
+                                ) ? 1 : 0
+                            ]);
+                        }
+                    }
                 }
             }
-
-            // 6. Confirmar transacción
 
             $this->conexion->commit();
 
@@ -194,6 +229,8 @@ class Curso
             throw $e;
         }
     }
+
+
 
     public function obtenerDestacados(int $limite = 4): array {
         $sql = "SELECT

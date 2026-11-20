@@ -603,29 +603,19 @@ $cursosEnProgreso = $totalCursos - $cursosCompletados;
 
 
                             <!-- ACCIÓN -->
-
                             <a
-                                href="../Public/CursoPreambulo.php?id=<?= urlencode($curso["id"]) ?>"
-                                class="
-                                    btn
-                                    <?= $completado
-                                        ? "btn--outline"
-                                        : "btn--primary" ?>
-                                    course-card__button
-                                "
+                                href="<?= htmlspecialchars(
+                                    url('Controller/AprenderCursoController.php?id=' . $curso['id']),
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>"
+                                class="btn <?= $completado
+                                    ? 'btn--outline'
+                                    : 'btn--primary' ?> course-card__button"
                             >
-
-                                <?php if ($completado): ?>
-
-                                    Ver curso
-
-                                <?php else: ?>
-
-                                    Continuar aprendiendo
-
-                                <?php endif; ?>
-
-
+                                <?= $completado
+                                    ? 'Ver curso'
+                                    : 'Continuar aprendiendo' ?>
                             </a>
 
 

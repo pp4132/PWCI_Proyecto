@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
+require_once __DIR__ . '/../Model/Categoria.php';
 
 AuthMiddleware::requiereRol([
     'Instructor'
@@ -13,6 +14,10 @@ $rolSesion = AuthMiddleware::obtenerRol();
 try {
     $database = new Database();
     $db = $database->conectar();
+
+    $categoria=new Categoria($db);
+
+    $categorias= $categoria->obtener();
 
     $sql = "
         SELECT
@@ -76,5 +81,11 @@ try {
     error_log('Error en CrearCursosController: ' . $e->getMessage());
 
     http_response_code(500);
+
+    ErrorHandler::handle(
+        $e,
+        'CREAR CURSO',
+        true
+    );
     exit('No se pudo cargar para crear los cursos.');
 }

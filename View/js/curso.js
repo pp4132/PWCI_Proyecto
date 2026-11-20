@@ -1,489 +1,796 @@
+const DATA = window.CURSO_DATA || {};
 
-/* =========================================
-   DATOS DE PRUEBA DEL CURSO
-========================================= */
+const course = DATA.curso || {};
+const modules = DATA.modulos || [];
 
-const courseModules = [
-    {
-        id: 1,
-        title: "Módulo 1: Introducción",
-        lessons: [
-            {
-                id: 1,
-                title: "Bienvenido al curso",
-                duration: "04:20",
-                seconds: 260,
-                summary: "Conoce el curso y sus objetivos.",
-                description:
-                    "En esta lección conocerás la estructura del curso, " +
-                    "los objetivos de aprendizaje y las herramientas " +
-                    "que utilizaremos."
-            },
-            {
-                id: 2,
-                title: "Preparando el entorno",
-                duration: "08:15",
-                seconds: 495,
-                summary: "Prepara las herramientas de trabajo.",
-                description:
-                    "Aprende a preparar tu entorno de desarrollo " +
-                    "para empezar a crear tus primeras páginas web."
-            }
-        ]
-    },
-    {
-        id: 2,
-        title: "Módulo 2: HTML y CSS",
-        lessons: [
-            {
-                id: 3,
-                title: "Introducción a HTML",
-                duration: "12:30",
-                seconds: 750,
-                summary: "Descubre la estructura de una página web.",
-                description:
-                    "Conoce las etiquetas HTML, la estructura del " +
-                    "documento y los elementos básicos de una página."
-            },
-            {
-                id: 4,
-                title: "Textos, enlaces e imágenes",
-                duration: "10:45",
-                seconds: 645,
-                summary: "Aprende a organizar el contenido.",
-                description:
-                    "Trabaja con encabezados, párrafos, enlaces " +
-                    "e imágenes para construir contenido web."
-            },
-            {
-                id: 5,
-                title: "Primeros pasos con CSS",
-                duration: "15:10",
-                seconds: 910,
-                summary: "Dale estilo a tu página.",
-                description:
-                    "Aprende a seleccionar elementos y aplicar " +
-                    "colores, márgenes, tamaños y tipografía."
-            }
-        ]
-    },
-    {
-        id: 3,
-        title: "Módulo 3: JavaScript",
-        lessons: [
-            {
-                id: 6,
-                title: "Introducción a JavaScript",
-                duration: "11:20",
-                seconds: 680,
-                summary: "Añade interactividad a tu web.",
-                description:
-                    "Descubre cómo JavaScript permite responder " +
-                    "a las acciones del usuario y modificar la página."
-            },
-            {
-                id: 7,
-                title: "Eventos y botones",
-                duration: "14:05",
-                seconds: 845,
-                summary: "Responde a las acciones del usuario.",
-                description:
-                    "Aprende a escuchar eventos y ejecutar funciones " +
-                    "cuando el usuario interactúa con la interfaz."
-            },
-            {
-                id: 8,
-                title: "Proyecto final",
-                duration: "20:00",
-                seconds: 1200,
-                summary: "Combina todo lo que has aprendido.",
-                description:
-                    "Construye un pequeño proyecto web utilizando " +
-                    "HTML, CSS y JavaScript."
-            }
-        ]
-    }
-];
+const progressData = DATA.progreso || {};
 
+const progressUrl = DATA.progresoUrl || '';
 
-/* =========================================
-   CONFIGURACIÓN
-========================================= */
+/* =====================================================
+   2. ELEMENTOS DEL DOM
+===================================================== */
 
-// Vídeo de demostración.
-// Sustitúyelo por la URL real de cada lección.
-const DEMO_VIDEO =
-    "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+const courseIndex = document.querySelector("#course-index");
 
-const STORAGE_KEY = "miacademia-curso-web-progreso";
+const progressPercent = document.querySelector("#progress-percent");
+const progressFill = document.querySelector("#progress-fill");
+const progressTrack = document.querySelector("#progress-track");
+const progressDetail = document.querySelector("#progress-detail");
 
+const lessonTotal = document.querySelector("#lesson-total");
 
-/* =========================================
-   ELEMENTOS DEL DOM
-========================================= */
+const sectionNumber = document.querySelector("#section-number");
+const sectionTitle = document.querySelector("#section-title");
+const sectionDescription = document.querySelector("#section-description");
 
-const video = document.querySelector("#lesson-video");
-const videoSource = document.querySelector("#lesson-source");
+const materialView = document.querySelector("#material-view");
+const materialCounter = document.querySelector("#material-counter");
 
-const lessonTitle = document.querySelector("#lesson-title");
-const lessonModule = document.querySelector("#lesson-module");
-const lessonDuration = document.querySelector("#lesson-duration");
-const lessonSummary = document.querySelector("#lesson-summary");
-const lessonDescription = document.querySelector("#lesson-description");
+const previousButton = document.querySelector("#previous-material");
+const nextButton = document.querySelector("#next-material");
 
-const curriculum = document.querySelector("#course-curriculum");
+const finishButton = document.querySelector("#finish-section");
+const materialsStatus = document.querySelector("#materials-status");
+const lessonStatus = document.querySelector("#lesson-status");
 
-const progressText = document.querySelector("#course-progress-text");
-const progressPercent = document.querySelector("#course-progress-percent");
-const progressBar = document.querySelector("#course-progress-bar");
-const progressElement = document.querySelector("#course-progress");
+const sectionView = document.querySelector("#section-view");
+const backToMaterial = document.querySelector("#back-to-material");
 
-const lessonCount = document.querySelector("#course-lesson-count");
+/* =====================================================
+   3. ESTADO
+===================================================== */
 
-const previousButton = document.querySelector("#previous-lesson");
-const nextButton = document.querySelector("#next-lesson");
-const completeButton = document.querySelector("#complete-lesson");
-const toggleCurriculumButton =
-    document.querySelector("#toggle-curriculum");
-
-
-/* =========================================
-   ESTADO
-========================================= */
-
-const allLessons = courseModules.flatMap(module =>
-    module.lessons.map(lesson => ({
+const allLessons = modules.flatMap(module =>
+    module.lecciones.map(lesson => ({
         ...lesson,
         moduleId: module.id,
-        moduleTitle: module.title
+        moduleTitle: module.titulo
     }))
 );
 
 let currentLessonIndex = 0;
-let completedLessons = new Set();
+let currentMaterialIndex = 0;
+
+let viewedMaterials = new Set();
 let collapsedModules = new Set();
-let curriculumCollapsed = false;
 
+let isSaving = false;
 
-/* =========================================
-   PERSISTENCIA LOCAL
-========================================= */
+/* =====================================================
+   4. FUNCIONES AUXILIARES
+===================================================== */
 
-function loadProgress() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+function createElement(tag, className, text = '') {
 
-        if (!saved) return;
+    const element = document.createElement(tag);
 
-        const data = JSON.parse(saved);
-
-        if (Array.isArray(data.completedLessons)) {
-            completedLessons = new Set(
-                data.completedLessons.filter(id =>
-                    allLessons.some(lesson => lesson.id === id)
-                )
-            );
-        }
-
-        const savedIndex = Number(data.currentLessonIndex);
-
-        if (
-            Number.isInteger(savedIndex) &&
-            savedIndex >= 0 &&
-            savedIndex < allLessons.length
-        ) {
-            currentLessonIndex = savedIndex;
-        }
-    } catch (error) {
-        console.warn("No se pudo cargar el progreso del curso.", error);
+    if (className) {
+        element.className = className;
     }
+
+    if (text !== '') {
+        element.textContent = text;
+    }
+
+    return element;
 }
 
-function saveProgress() {
-    try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({
-                completedLessons: [...completedLessons],
-                currentLessonIndex
-            })
-        );
-    } catch (error) {
-        console.warn("No se pudo guardar el progreso del curso.", error);
-    }
+function getCurrentLesson() {
+
+    return allLessons[currentLessonIndex] || null;
+
 }
 
+function getCompletedCount() {
 
-/* =========================================
-   RENDERIZAR TEMARIO
-========================================= */
+    return allLessons.filter(lesson =>
+        lesson.completada
+    ).length;
+
+}
+
+function getPercentage() {
+
+    if (allLessons.length === 0) {
+        return 0;
+    }
+
+    return Math.round(
+        (getCompletedCount() / allLessons.length) * 100
+    );
+
+}
+
+/* =====================================================
+   5. RENDERIZAR TEMARIO
+===================================================== */
 
 function renderCurriculum() {
-    curriculum.innerHTML = courseModules.map(module => {
-        const moduleCompleted = module.lessons.filter(lesson =>
-            completedLessons.has(lesson.id)
+
+    courseIndex.replaceChildren();
+
+    if (modules.length === 0) {
+
+        courseIndex.appendChild(
+            createElement(
+                'p',
+                '',
+                'Este curso todavía no tiene módulos.'
+            )
+        );
+
+        return;
+    }
+
+    modules.forEach(module => {
+
+        const moduleSection = createElement(
+            'section',
+            'course-module'
+        );
+
+        const completed = module.lecciones.filter(
+            lesson => lesson.completada
         ).length;
 
-        const lessonsHTML = module.lessons.map(lesson => {
+        const heading = createElement(
+            'div',
+            'course-module__heading'
+        );
+
+        const title = createElement(
+            'h3',
+            '',
+            module.titulo
+        );
+
+        const count = createElement(
+            'span',
+            'course-module__count',
+            `${completed}/${module.lecciones.length}`
+        );
+
+        const toggle = createElement(
+            'button',
+            'icon-button',
+            collapsedModules.has(module.id) ? '+' : '−'
+        );
+
+        toggle.type = 'button';
+
+        toggle.setAttribute(
+            'aria-expanded',
+            String(!collapsedModules.has(module.id))
+        );
+
+        toggle.setAttribute(
+            'aria-label',
+            'Contraer o expandir ' + module.titulo
+        );
+
+        heading.append(title, count, toggle);
+
+        const lessonsContainer = createElement(
+            'div',
+            'course-module__lessons'
+        );
+
+        lessonsContainer.hidden = collapsedModules.has(module.id);
+
+        toggle.addEventListener('click', () => {
+
+            if (collapsedModules.has(module.id)) {
+
+                collapsedModules.delete(module.id);
+
+            } else {
+
+                collapsedModules.add(module.id);
+
+            }
+
+            renderCurriculum();
+
+        });
+
+        module.lecciones.forEach(lesson => {
+
             const index = allLessons.findIndex(
                 item => item.id === lesson.id
             );
 
-            const isActive = index === currentLessonIndex;
-            const isCompleted = completedLessons.has(lesson.id);
+            const active = index === currentLessonIndex;
 
-            let icon = "▷";
+            const button = createElement(
+                'button',
+                'course-lesson'
+            );
 
-            if (isCompleted) {
-                icon = "✓";
-            } else if (isActive) {
-                icon = "▶";
+            button.type = 'button';
+
+            if (active) {
+                button.classList.add('is-active');
+                button.setAttribute('aria-current', 'step');
             }
 
-            return `
-                <button
-                    type="button"
-                    class="course-lesson
-                        ${isActive ? "is-active" : ""}
-                        ${isCompleted ? "is-completed" : ""}"
-                    data-lesson-id="${lesson.id}"
-                    ${isActive ? 'aria-current="step"' : ""}
-                    aria-label="${lesson.title}${isCompleted
-                        ? ", completada"
-                        : ""}">
+            if (lesson.completada) {
+                button.classList.add('is-completed');
+            }
 
-                    <span class="course-lesson__icon"
-                          aria-hidden="true">${icon}</span>
+            const icon = createElement(
+                'span',
+                'course-lesson__icon',
+                lesson.completada ? '✓' : active ? '▶' : '▷'
+            );
 
-                    <span class="course-lesson__details">
-                        <span class="course-lesson__name">
-                            ${lesson.title}
-                        </span>
+            const details = createElement(
+                'span',
+                'course-lesson__details'
+            );
 
-                        <span class="course-lesson__duration">
-                            ${lesson.duration}
-                        </span>
-                    </span>
-                </button>
-            `;
-        }).join("");
+            const name = createElement(
+                'span',
+                'course-lesson__name',
+                lesson.titulo
+            );
 
-        const isCollapsed = collapsedModules.has(module.id);
+            const duration = createElement(
+                'span',
+                'course-lesson__duration',
+                `${lesson.materiales.length} materiales`
+            );
 
-        return `
-            <section class="course-module">
+            details.append(name, duration);
 
-                <div class="course-module__heading">
-                    <h3>${module.title}</h3>
+            button.append(icon, details);
 
-                    <span class="course-module__count">
-                        ${moduleCompleted}/${module.lessons.length}
-                    </span>
+            button.addEventListener('click', () => {
 
-                    <button
-                        type="button"
-                        class="icon-button"
-                        data-module-id="${module.id}"
-                        aria-expanded="${!isCollapsed}"
-                        aria-label="${isCollapsed
-                            ? "Expandir"
-                            : "Contraer"} ${module.title}">
-                        ${isCollapsed ? "+" : "−"}
-                    </button>
-                </div>
+                openLesson(index);
 
-                <div class="course-module__lessons"
-                     ${isCollapsed ? "hidden" : ""}>
-                    ${lessonsHTML}
-                </div>
+            });
 
-            </section>
-        `;
-    }).join("");
+            lessonsContainer.appendChild(button);
+
+        });
+
+        moduleSection.append(heading, lessonsContainer);
+
+        courseIndex.appendChild(moduleSection);
+
+    });
+
 }
 
-
-/* =========================================
-   ACTUALIZAR PROGRESO
-========================================= */
+/* =====================================================
+   6. ACTUALIZAR PROGRESO
+===================================================== */
 
 function updateProgress() {
+
     const total = allLessons.length;
-    const completed = completedLessons.size;
+    const completed = getCompletedCount();
 
-    const percentage = total > 0
-        ? Math.round((completed / total) * 100)
-        : 0;
+    const percentage = getPercentage();
 
-    progressText.textContent =
-        `${completed} de ${total} lecciones completadas`;
+    progressPercent.textContent = `${percentage} %`;
 
-    progressPercent.textContent =
-        `${percentage} % completado`;
+    progressFill.style.width = `${percentage}%`;
 
-    progressBar.style.width = `${percentage}%`;
-
-    progressElement.setAttribute(
-        "aria-valuenow",
+    progressTrack.setAttribute(
+        'aria-valuenow',
         String(percentage)
     );
 
-    lessonCount.textContent = `${total} lecciones`;
+    progressDetail.textContent =
+        `${completed} de ${total} lecciones completadas`;
 
-    if (completedLessons.has(
-        allLessons[currentLessonIndex].id
-    )) {
-        completeButton.textContent = "✓ Lección completada";
-        completeButton.setAttribute("aria-pressed", "true");
-    } else {
-        completeButton.textContent = "Marcar como completada";
-        completeButton.setAttribute("aria-pressed", "false");
+    lessonTotal.textContent = `${total} lecciones`;
+
+    if (completed === total && total > 0) {
+
+        progressDetail.textContent =
+            '¡Enhorabuena! Has completado el curso.';
+
     }
 
-    completeButton.setAttribute("aria-pressed",
-        String(completedLessons.has(
-            allLessons[currentLessonIndex].id
-        ))
-    );
-
-    if (completed === total) {
-        progressText.textContent =
-            "¡Enhorabuena! Has completado el curso.";
-    }
 }
 
+/* =====================================================
+   7. VALIDAR Y MOSTRAR URL MULTIMEDIA
+===================================================== */
 
-/* =========================================
-   ABRIR UNA LECCIÓN
-========================================= */
+function safeMediaURL(value) {
+
+    try {
+
+        const url = new URL(value, document.baseURI);
+
+        if (
+            url.protocol !== 'http:' &&
+            url.protocol !== 'https:'
+        ) {
+
+            return null;
+
+        }
+
+        return url.href;
+
+    } catch {
+
+        return null;
+
+    }
+
+}
+
+/* =====================================================
+   8. MOSTRAR MATERIAL
+===================================================== */
+
+function renderMaterial() {
+
+    const lesson = getCurrentLesson();
+
+    if (!lesson) return;
+
+    const materials = lesson.materiales || [];
+
+    materialView.replaceChildren();
+
+    if (materials.length === 0) {
+
+        materialView.appendChild(
+            createElement(
+                'div',
+                'material-placeholder',
+                'Esta lección todavía no tiene materiales multimedia.'
+            )
+        );
+
+        materialCounter.textContent = 'Sin materiales';
+
+        previousButton.disabled = true;
+        nextButton.disabled = true;
+
+        updateLessonControls();
+
+        return;
+    }
+
+    const material = materials[currentMaterialIndex];
+
+    const url = safeMediaURL(material.url);
+
+    materialCounter.textContent =
+        `Material ${currentMaterialIndex + 1} de ${materials.length}`;
+
+    if (!url) {
+
+        materialView.appendChild(
+            createElement(
+                'p',
+                'material-error',
+                'La dirección del material no es válida.'
+            )
+        );
+
+    } else {
+
+        const type = (material.tipo || '').toLowerCase();
+
+        if (
+            type.includes('video') ||
+            /\.(mp4|webm|ogg)(\?.*)?$/i.test(url)
+        ) {
+
+            const video = createElement('video', 'lesson-video');
+
+            video.controls = true;
+            video.preload = 'metadata';
+
+            const source = createElement('source');
+
+            source.src = url;
+
+            video.appendChild(source);
+
+            video.appendChild(
+                createElement(
+                    'p',
+                    '',
+                    'Tu navegador no puede reproducir este video.'
+                )
+            );
+
+            materialView.appendChild(video);
+
+        } else if (
+            type.includes('imagen') ||
+            type.includes('image') ||
+            /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)
+        ) {
+
+            const img = createElement('img', 'lesson-image');
+
+            img.src = url;
+            img.alt = lesson.titulo;
+            img.loading = 'lazy';
+
+            materialView.appendChild(img);
+
+        } else if (
+            type.includes('pdf') ||
+            /\.pdf(\?.*)?$/i.test(url)
+        ) {
+
+            const link = createElement(
+                'a',
+                'btn btn--primary',
+                'Abrir documento PDF'
+            );
+
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            materialView.appendChild(link);
+
+        } else {
+
+            const link = createElement(
+                'a',
+                'btn btn--primary',
+                'Abrir material'
+            );
+
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            materialView.appendChild(link);
+
+        }
+
+    }
+
+    // Registrar que el material fue abierto.
+    viewedMaterials.add(
+        `${lesson.id}-${currentMaterialIndex}`
+    );
+
+    previousButton.disabled = currentMaterialIndex === 0;
+
+    nextButton.disabled =
+        currentMaterialIndex === materials.length - 1;
+
+    updateLessonControls();
+
+}
+
+/* =====================================================
+   9. ACTUALIZAR ESTADO DE LA LECCIÓN
+===================================================== */
+
+function updateLessonControls() {
+
+    const lesson = getCurrentLesson();
+
+    if (!lesson) return;
+
+    const total = lesson.materiales.length;
+
+    let reviewed = 0;
+
+    for (let i = 0; i < total; i++) {
+
+        if (viewedMaterials.has(`${lesson.id}-${i}`)) {
+            reviewed++;
+        }
+
+    }
+
+    materialsStatus.textContent =
+        `${reviewed} de ${total} materiales revisados`;
+
+    if (lesson.completada) {
+
+        lessonStatus.textContent = 'Completada';
+
+        finishButton.textContent = '✓ Lección completada';
+
+        finishButton.disabled = true;
+
+    } else {
+
+        lessonStatus.textContent = 'Pendiente';
+
+        finishButton.textContent = 'Presentar evaluación';
+
+        finishButton.disabled =
+            isSaving || reviewed !== total;
+
+    }
+
+}
+
+/* =====================================================
+   10. ABRIR LECCIÓN
+===================================================== */
 
 function openLesson(index) {
-    if (index < 0 || index >= allLessons.length) {
+
+    if (
+        index < 0 ||
+        index >= allLessons.length
+    ) {
         return;
     }
 
     currentLessonIndex = index;
 
-    const lesson = allLessons[index];
+    currentMaterialIndex = 0;
 
-    lessonTitle.textContent = lesson.title;
-    lessonModule.textContent =
+    viewedMaterials.clear();
+
+    const lesson = getCurrentLesson();
+
+    sectionNumber.textContent =
         `MÓDULO ${lesson.moduleId}`;
 
-    lessonDuration.textContent = lesson.duration;
-    lessonSummary.textContent = lesson.summary;
-    lessonDescription.textContent = lesson.description;
+    sectionTitle.textContent = lesson.titulo;
 
-    // Reinicia el reproductor al cambiar de lección.
-    // Cambia DEMO_VIDEO por la URL de vídeo correspondiente
-    // cuando conectes los datos reales del curso.
-    video.pause();
-    videoSource.src = lesson.videoUrl || DEMO_VIDEO;
-    video.load();
+    sectionDescription.textContent =
+        lesson.descripcion || 'Contenido de la lección.';
 
-    previousButton.disabled = index === 0;
-    nextButton.disabled = index === allLessons.length - 1;
+    renderMaterial();
 
     renderCurriculum();
+
     updateProgress();
-    saveProgress();
+
+
+    sectionView.hidden = false;
+
 }
 
+/* =====================================================
+   11. NAVEGACIÓN ENTRE MATERIALES
+===================================================== */
 
-/* =========================================
-   EVENTOS DEL TEMARIO
-========================================= */
+previousButton.addEventListener('click', () => {
 
-curriculum.addEventListener("click", event => {
-    const lessonButton = event.target.closest("[data-lesson-id]");
-    const moduleButton = event.target.closest("[data-module-id]");
+    if (currentMaterialIndex > 0) {
 
-    if (lessonButton) {
-        const id = Number(lessonButton.dataset.lessonId);
+        currentMaterialIndex--;
 
-        const index = allLessons.findIndex(
-            lesson => lesson.id === id
-        );
+        renderMaterial();
 
-        openLesson(index);
+    }
+
+});
+
+nextButton.addEventListener('click', () => {
+
+    const lesson = getCurrentLesson();
+
+    if (
+        currentMaterialIndex <
+        lesson.materiales.length - 1
+    ) {
+
+        currentMaterialIndex++;
+
+        renderMaterial();
+
+    }
+
+});
+
+/* =====================================================
+   12. GUARDAR LECCIÓN COMPLETADA
+===================================================== */
+
+async function completeLesson() {
+
+    const lesson = getCurrentLesson();
+
+    if (!lesson || lesson.completada || isSaving) {
         return;
     }
 
-    if (moduleButton) {
-        const id = Number(moduleButton.dataset.moduleId);
+    const reviewed = lesson.materiales.every(
+        (material, index) =>
+            viewedMaterials.has(`${lesson.id}-${index}`)
+    );
 
-        if (collapsedModules.has(id)) {
-            collapsedModules.delete(id);
-        } else {
-            collapsedModules.add(id);
+    if (!reviewed) {
+
+        alert('Debes revisar todos los materiales.');
+
+        return;
+
+    }
+
+    if (!progressUrl) {
+
+        alert('No se ha configurado el controlador de progreso.');
+
+        return;
+
+    }
+
+    isSaving = true;
+
+    updateLessonControls();
+
+    finishButton.textContent = 'Guardando...';
+
+    try {
+
+        const response = await fetch(progressUrl, {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json'
+            },
+
+            body: new URLSearchParams({
+
+                id_curso: String(course.id),
+
+                id_leccion: String(lesson.id)
+
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+
+            throw new Error(
+                result.message || 'No se pudo guardar el progreso.'
+            );
+
         }
 
+        lesson.completada = true;
+
         renderCurriculum();
+
+        updateProgress();
+
+        updateLessonControls();
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(error.message || 'Error al guardar el progreso.');
+
+    } finally {
+
+        isSaving = false;
+
+        updateLessonControls();
+
     }
-});
 
+}
 
-/* =========================================
-   NAVEGACIÓN ENTRE LECCIONES
-========================================= */
+finishButton.addEventListener('click', () => {
 
-previousButton.addEventListener("click", () => {
-    openLesson(currentLessonIndex - 1);
-});
+    const lesson = getCurrentLesson();
 
-nextButton.addEventListener("click", () => {
-    openLesson(currentLessonIndex + 1);
-});
+    if (!lesson || lesson.completada) return;
 
+    if (typeof window.loadLessonEvaluation !== 'function') {
 
-/* =========================================
-   MARCAR COMO COMPLETADA
-========================================= */
+        alert('No se pudo cargar el sistema de evaluaciones.');
 
-completeButton.addEventListener("click", () => {
-    const lesson = allLessons[currentLessonIndex];
+        return;
 
-    if (completedLessons.has(lesson.id)) {
-        completedLessons.delete(lesson.id);
-    } else {
-        completedLessons.add(lesson.id);
     }
+
+    window.loadLessonEvaluation(lesson.id);
+
+});
+
+/* =====================================================
+   13. EVALUACIÓN
+===================================================== */
+
+backToMaterial.addEventListener('click', () => {
+
+
+    sectionView.hidden = false;
+
+});
+
+/* =====================================================
+   14. INICIALIZACIÓN
+===================================================== */
+
+function initializeCourse() {
 
     renderCurriculum();
+
     updateProgress();
-    saveProgress();
-});
 
+    if (allLessons.length > 0) {
 
-/* =========================================
-   CONTRAER EL TEMARIO
-========================================= */
+        openLesson(0);
 
-toggleCurriculumButton.addEventListener("click", () => {
-    curriculumCollapsed = !curriculumCollapsed;
+    } else {
 
-    curriculum.hidden = curriculumCollapsed;
+        sectionTitle.textContent = 'Curso sin lecciones';
 
-    toggleCurriculumButton.textContent =
-        curriculumCollapsed ? "+" : "−";
+        sectionDescription.textContent =
+            'Este curso todavía no tiene contenido disponible.';
 
-    toggleCurriculumButton.setAttribute(
-        "aria-expanded",
-        String(!curriculumCollapsed)
+        materialView.replaceChildren(
+            createElement(
+                'p',
+                '',
+                'Cuando el instructor agregue lecciones, aparecerán aquí.'
+            )
+        );
+
+    }
+
+}
+
+initializeCourse();
+
+window.onLessonEvaluationApproved = function(idLeccion, data) {
+
+    // Actualizar la estructura principal.
+
+    const lesson = allLessons.find(
+        item => item.id === Number(idLeccion)
     );
 
-    toggleCurriculumButton.setAttribute(
-        "aria-label",
-        curriculumCollapsed
-            ? "Expandir temario"
-            : "Contraer temario"
-    );
-});
+    if (lesson) {
+        lesson.completada = true;
+    }
 
+    // Actualizar también los módulos originales.
 
-/* =========================================
-   INICIALIZACIÓN
-========================================= */
+    modules.forEach(module => {
 
-loadProgress();
-openLesson(currentLessonIndex);
+        module.lecciones.forEach(item => {
+
+            if (item.id === Number(idLeccion)) {
+
+                item.completada = true;
+
+            }
+
+        });
+
+    });
+
+    // Actualizar interfaz.
+
+    renderCurriculum();
+
+    updateProgress();
+
+    updateLessonControls();
+
+    // Mostrar resultado del curso.
+
+    if (data.curso_completado) {
+
+        alert(
+            '¡Felicidades! Has completado todas las lecciones del curso.'
+        );
+
+    }
+
+};

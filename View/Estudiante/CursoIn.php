@@ -1,63 +1,214 @@
 <?php
-require_once __DIR__ . "/../../Middleware/AuthMiddleware.php";
 
-AuthMiddleware::requiereRol(["Estudiante"]);
+require_once __DIR__ . '/../../config.php';
+
+// =====================================================
+// 1. RECIBIR DATOS DEL CONTROLADOR
+// =====================================================
+
+$usuario = $datos['usuario'] ?? [];
+$curso = $datos['curso'] ?? [];
+$modulos = $datos['modulos'] ?? [];
+$progreso = $datos['progreso'] ?? [];
+
+$nombre = $usuario['nombre'] ?? '';
+
+$tituloCurso = $curso['titulo'] ?? 'Curso';
+$descripcionCurso = $curso['descripcion'] ?? '';
+$instructor = $curso['instructor'] ?? '';
+$categoria = $curso['categoria'] ?? '';
+$nivel = $curso['nivel'] ?? 'Principiante';
+
+$porcentaje = (int) ($progreso['porcentaje'] ?? 0);
+$totalLecciones = (int) ($progreso['total_lecciones'] ?? 0);
+$completadas = (int) ($progreso['completadas'] ?? 0);
+
+
+// =====================================================
+// 2. PREPARAR DATOS PARA JAVASCRIPT
+// =====================================================
+
+$datosJS = [
+
+    'curso' => [
+
+        'id' => (int) ($curso['id'] ?? 0),
+
+        'titulo' => $tituloCurso,
+
+        'descripcion' => $descripcionCurso,
+
+        'instructor' => $instructor,
+
+        'categoria' => $categoria,
+
+        'nivel' => $nivel
+
+    ],
+
+    'modulos' => $modulos,
+
+    'progreso' => [
+
+        'total' => $totalLecciones,
+
+        'completadas' => $completadas,
+
+        'porcentaje' => $porcentaje
+
+    ],
+
+    // Controlador que guarda el progreso.
+    'progresoUrl' => url(
+        'Controller/ProgresoLeccionController.php'
+    ),
+
+    // Controlador que obtiene las preguntas.
+    'evaluacionUrl' => url(
+        'Controller/EvaluacionLeccionController.php'
+    ),
+
+    // Controlador que califica las respuestas.
+    'resolverEvaluacionUrl' => url(
+        'Controller/ResolverEvaluacionController.php'
+    )
+
+];
+
+// =====================================================
+// 3. CONVERTIR DATOS A JSON
+// =====================================================
+
+$jsonCurso = json_encode(
+
+    $datosJS,
+
+    JSON_HEX_TAG |
+    JSON_HEX_APOS |
+    JSON_HEX_QUOT |
+    JSON_HEX_AMP |
+    JSON_UNESCAPED_UNICODE |
+    JSON_THROW_ON_ERROR
+
+);
+
+
 ?>
+
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Aprender curso | MiAcademia</title>
+    <title>
+        <?= htmlspecialchars($tituloCurso, ENT_QUOTES, 'UTF-8') ?>
+        | MiAcademia
+    </title>
 
-    <!-- Tu CSS principal -->
-    <link rel="stylesheet" href="../css/Style.css">
+    <link
+        rel="stylesheet"
+        href="<?= url('View/css/Style.css') ?>"
+    >
 
-    <!-- Estilos específicos -->
-    <link rel="stylesheet" href="../css/Cursoin.css">
+    <link
+        rel="stylesheet"
+        href="<?= url('View/css/Cursoin.css') ?>"
+    >
 
-    <script src="../js/curso.js" defer></script>
+    <script>
+        window.CURSO_DATA = <?= $jsonCurso ?>;
+        
+    </script>
+
+    <script
+        src="<?= url('View/js/curso.js') ?>"
+        defer
+    ></script>
+
 </head>
 
 <body class="learning-page">
 
-    <!-- CABECERA -->
-    <?php include("../Compartidas/Header.php")?>
-
+    <?php require __DIR__ . '/../Compartidas/Header.php'; ?>
 
     <main class="learning-layout">
 
-        <!-- INFORMACIÓN DEL CURSO -->
+        <!-- =========================================
+             ENCABEZADO DEL CURSO
+        ========================================== -->
+
         <section class="learning-heading">
 
             <div class="learning-heading__breadcrumb">
-                <a href="#">Mis cursos</a>
+
+                <a href="<?= url('Controller/CursosController.php') ?>">
+                    Mis cursos
+                </a>
+
                 <span>/</span>
-                <span>Desarrollo web</span>
+
+                <span>
+                    <?= htmlspecialchars($categoria, ENT_QUOTES, 'UTF-8') ?>
+                </span>
+
             </div>
 
-            <h1>Desarrollo web desde cero</h1>
+            <h1>
+                <?= htmlspecialchars($tituloCurso, ENT_QUOTES, 'UTF-8') ?>
+            </h1>
 
             <p>
-                Aprende HTML, CSS y JavaScript creando tus
-                primeros proyectos web.
+                <?= htmlspecialchars($descripcionCurso, ENT_QUOTES, 'UTF-8') ?>
             </p>
+
+            <div class="learning-heading__meta">
+
+                <span>
+                    Instructor:
+                    <strong>
+                        <?= htmlspecialchars($instructor, ENT_QUOTES, 'UTF-8') ?>
+                    </strong>
+                </span>
+
+                <span>
+                    <?= htmlspecialchars($nivel, ENT_QUOTES, 'UTF-8') ?>
+                </span>
+
+            </div>
 
         </section>
 
+        <!-- =========================================
+             CUERPO PRINCIPAL
+        ========================================== -->
 
-        <!-- CUERPO PRINCIPAL -->
         <div class="learning-grid">
 
-            <!-- ÍNDICE LATERAL -->
-            <aside class="course-sidebar" aria-label="Índice del curso">
+            <!-- =====================================
+                 SIDEBAR
+            ====================================== -->
+
+            <aside
+                class="course-sidebar"
+                aria-label="Índice del curso"
+            >
+
+                <!-- PROGRESO -->
 
                 <div class="progress-card">
 
                     <div class="progress-card__header">
+
                         <h2>Tu progreso</h2>
-                        <span id="progress-percent">0 %</span>
+
+                        <span id="progress-percent">
+                            <?= $porcentaje ?> %
+                        </span>
+
                     </div>
 
                     <div
@@ -67,104 +218,134 @@ AuthMiddleware::requiereRol(["Estudiante"]);
                         aria-label="Progreso del curso"
                         aria-valuemin="0"
                         aria-valuemax="100"
-                        aria-valuenow="0">
+                        aria-valuenow="<?= $porcentaje ?>"
+                    >
 
                         <div
                             class="progress-track__fill"
-                            id="progress-fill">
-                        </div>
+                            id="progress-fill"
+                            style="width: <?= $porcentaje ?>%"
+                        ></div>
 
                     </div>
 
                     <p id="progress-detail">
-                        0 de 5 secciones completadas
+
+                        <?= $completadas ?>
+                        de
+                        <?= $totalLecciones ?>
+                        lecciones completadas
+
                     </p>
 
                 </div>
 
+                <!-- TEMARIO -->
 
                 <div class="curriculum-card">
 
                     <div class="curriculum-card__header">
+
                         <h2>Contenido del curso</h2>
 
                         <span id="lesson-total">
-                            5 secciones
+                            <?= $totalLecciones ?> lecciones
                         </span>
+
                     </div>
 
                     <div
                         id="course-index"
-                        class="course-index">
-                        <!-- Generado por JavaScript -->
+                        class="course-index"
+                    >
+
+                        <p>Cargando contenido...</p>
+
                     </div>
 
                 </div>
 
             </aside>
 
+            <!-- =====================================
+                 ÁREA DE APRENDIZAJE
+            ====================================== -->
 
-            <!-- ÁREA DE APRENDIZAJE -->
             <section class="learning-content">
 
-                <!-- CONTENIDO DE LA SECCIÓN -->
                 <div id="section-view">
+
+                    <!-- INFORMACIÓN DE LECCIÓN -->
 
                     <div class="content-heading">
 
                         <div>
+
                             <span
                                 class="content-eyebrow"
-                                id="section-number">
-                                SECCIÓN 1
+                                id="section-number"
+                            >
+                                LECCIÓN 1
                             </span>
 
                             <h2 id="section-title">
-                                Introducción
+                                Selecciona una lección
                             </h2>
 
                             <p id="section-description">
-                                Comienza tu recorrido de aprendizaje.
+                                Selecciona una lección del temario para comenzar.
                             </p>
+
                         </div>
 
                         <span
                             class="content-counter"
-                            id="material-counter">
-                            Material 1 de 3
+                            id="material-counter"
+                        >
+                            Material 0 de 0
                         </span>
 
                     </div>
 
+                    <!-- MATERIAL MULTIMEDIA -->
 
-                    <!-- REPRODUCTOR -->
                     <div
                         id="material-view"
-                        class="material-view">
+                        class="material-view"
+                    >
+
+                        <div class="material-placeholder">
+                            Selecciona una lección para visualizar su contenido.
+                        </div>
+
                     </div>
 
+                    <!-- NAVEGACIÓN -->
 
-                    <!-- NAVEGACIÓN DEL MATERIAL -->
                     <div class="material-navigation">
 
                         <button
                             type="button"
                             class="btn btn--outline"
-                            id="previous-material">
+                            id="previous-material"
+                            disabled
+                        >
                             ← Anterior
                         </button>
 
                         <button
                             type="button"
                             class="btn btn--primary"
-                            id="next-material">
+                            id="next-material"
+                            disabled
+                        >
                             Siguiente material →
                         </button>
 
                     </div>
 
+                    <!-- FINALIZAR LECCIÓN -->
 
-                    <!-- FINAL DE SECCIÓN -->
                     <section class="section-finish">
 
                         <div class="section-finish__info">
@@ -174,16 +355,18 @@ AuthMiddleware::requiereRol(["Estudiante"]);
                             </div>
 
                             <div>
+
                                 <h3>¿Has terminado de estudiar?</h3>
 
                                 <p>
-                                    Revisa todos los materiales para
-                                    acceder a la evaluación de esta sección.
+                                    Revisa todos los materiales y presenta la evaluación
+                                    obligatoria para completar esta lección.
                                 </p>
 
                                 <span id="materials-status">
-                                    0 de 3 materiales revisados
+                                    0 de 0 materiales revisados
                                 </span>
+
                             </div>
 
                         </div>
@@ -191,19 +374,22 @@ AuthMiddleware::requiereRol(["Estudiante"]);
                         <div class="section-finish__footer">
 
                             <div class="section-finish__requirements">
-                                <span>Evaluación</span>
-                                <strong>3 preguntas de ejemplo</strong>
-                                <small>
-                                    70 % para aprobar · 3 intentos
-                                </small>
+
+                                <span>Estado de la lección</span>
+
+                                <strong id="lesson-status">
+                                    Pendiente
+                                </strong>
+
                             </div>
 
                             <button
                                 type="button"
                                 class="btn btn--primary btn--large"
                                 id="finish-section"
-                                disabled>
-                                Finalizar sección →
+                                disabled
+                            >
+                                Presentar evaluación
                             </button>
 
                         </div>
@@ -212,94 +398,79 @@ AuthMiddleware::requiereRol(["Estudiante"]);
 
                 </div>
 
+                <!-- =================================
+                     EVALUACIÓN
+                ================================== -->
+                <section id="quiz-view" hidden>
 
-                <!-- EVALUACIÓN -->
-                <section
-                    id="quiz-view"
-                    class="quiz-view"
-                    hidden>
+                    <div class="evaluation-heading">
 
-                    <div class="content-heading">
-                        <div>
-                            <span class="content-eyebrow">
-                                EVALUACIÓN DE LA SECCIÓN
-                            </span>
+                        <span class="content-eyebrow">
+                            EVALUACIÓN
+                        </span>
 
-                            <h2 id="quiz-title">
-                                Comprueba lo aprendido
-                            </h2>
+                        <h2>Evaluación de la lección</h2>
 
-                            <p>
-                                Responde a las preguntas para
-                                desbloquear la siguiente sección.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="quiz-summary">
-
-                        <div>
-                            <span>Intentos utilizados</span>
-                            <strong id="attempts-used">0 de 3</strong>
-                        </div>
-
-                        <div>
-                            <span>Nota mínima</span>
-                            <strong>70 %</strong>
-                        </div>
+                        <p>
+                            Responde todas las preguntas para aprobar esta lección.
+                            Puedes intentarlo tantas veces como necesites.
+                        </p>
 
                     </div>
 
                     <form id="quiz-form">
 
-                        <div id="quiz-questions"></div>
+                        <div id="quiz-questions">
 
-                        <div class="quiz-actions">
-
-                            <button
-                                type="button"
-                                class="btn btn--outline"
-                                id="back-to-material">
-                                ← Volver al material
-                            </button>
-
-                            <button
-                                type="submit"
-                                class="btn btn--primary btn--large"
-                                id="submit-quiz">
-                                Enviar respuestas
-                            </button>
+                            <p>Cargando evaluación...</p>
 
                         </div>
 
-                    </form>
+                        <div
+                            id="evaluation-result"
+                            role="status"
+                            aria-live="polite"
+                            hidden
+                        ></div>
 
-                    <div
-                        id="quiz-result"
-                        class="quiz-result"
-                        role="status"
-                        aria-live="polite"
-                        hidden>
-                    </div>
+                        <button
+                            type="submit"
+                            id="submit-evaluation"
+                            class="btn btn--primary"
+                        >
+                            Enviar evaluación
+                        </button>
+
+                        <button
+                            type="button"
+                            id="retry-evaluation"
+                            class="btn btn--outline"
+                            hidden
+                        >
+                            Volver a intentarlo
+                        </button>
+
+                    </form>
 
                     <button
                         type="button"
-                        class="btn btn--primary btn--large"
-                        id="continue-course"
-                        hidden>
-                        Continuar al siguiente paso →
+                        id="back-to-material"
+                        class="btn btn--outline"
+                    >
+                        Volver a la lección
                     </button>
 
                 </section>
 
-            </section>
 
+            </section>
         </div>
 
     </main>
 
+    <?php require __DIR__ . '/../Compartidas/Footer.php'; ?>
 
-    <?php include("../Compartidas/Footer.php")?>
+    <script src="<?= url('View/js/evaluacion.js') ?>"></script>
 
 </body>
 </html>

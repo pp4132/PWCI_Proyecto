@@ -48,12 +48,13 @@ class Leccion
         $sql = "SELECT
                     id_leccion,
                     id_curso,
+                    id_modulo,
                     titulo,
                     descripcion,
                     orden
                 FROM lecciones
                 WHERE id_curso = :curso
-                ORDER BY orden ASC";
+                ORDER BY id_modulo ASC, orden ASC";
 
         $consulta = $this->conexion->prepare($sql);
 

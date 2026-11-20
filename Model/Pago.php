@@ -176,7 +176,8 @@ public function crearPendiente(
                     0
                 )
                 ON DUPLICATE KEY UPDATE
-                    id_inscripcion = id_inscripcion"
+                    estatus = 'Activa',
+                    fecha_terminacion = NULL"
             );
 
             $inscripcion->execute([

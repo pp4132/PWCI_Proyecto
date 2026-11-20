@@ -424,28 +424,150 @@
                                             ×
                                         </button>
                                     </div>
+
                                     <div class="module__lessons">
-                                        <?php foreach (($modulo['lecciones'] ?? []) as $leccion): ?>
+
+                                        <?php foreach (($modulo['lecciones'] ?? []) as $j => $leccion): ?>
+
+                                            <?php
+                                                // Compatibilidad con lecciones antiguas
+                                                if (is_string($leccion)) {
+                                                    $leccion = [
+                                                        'titulo' => $leccion,
+                                                        'preguntas' => []
+                                                    ];
+                                                }
+
+                                                $preguntas = $leccion['preguntas'] ?? [];
+                                            ?>
+
                                             <div class="lesson">
-                                                <span class="lesson__icon">▶</span>
-                                                <input
-                                                    type="text"
-                                                    name="modulos[<?= $i ?>][lecciones][]"
-                                                    value="<?= htmlspecialchars($leccion) ?>"
-                                                    placeholder="Nombre de la lección"
-                                                    maxlength="200"
-                                                    required
-                                                >
-                                                <button
-                                                    type="button"
-                                                    class="lesson__menu remove-lesson"
-                                                    aria-label="Eliminar lección"
-                                                >
-                                                    ×
-                                                </button>
+
+                                                <div class="lesson__header">
+
+                                                    <span class="lesson__icon">▶</span>
+
+                                                    <input
+                                                        type="text"
+                                                        name="modulos[<?= $i ?>][lecciones][<?= $j ?>][titulo]"
+                                                        value="<?= htmlspecialchars($leccion['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                        placeholder="Nombre de la lección"
+                                                        maxlength="200"
+                                                        required
+                                                    >
+
+                                                    <button
+                                                        type="button"
+                                                        class="lesson__menu remove-lesson"
+                                                    >
+                                                        ×
+                                                    </button>
+
+                                                </div>
+
+                                                <div class="quiz-builder">
+
+                                                    <div class="quiz-builder__header">
+
+                                                        <div>
+                                                            <strong>Cuestionario de la lección</strong>
+                                                            <small>Agrega preguntas para evaluar al estudiante.</small>
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            class="add-question"
+                                                        >
+                                                            ＋ Pregunta
+                                                        </button>
+
+                                                    </div>
+
+                                                    <div class="questions-container">
+
+                                                        <?php foreach ($preguntas as $k => $pregunta): ?>
+
+                                                            <div class="question-item">
+
+                                                                <div class="question-item__header">
+
+                                                                    <strong class="question-number">
+                                                                        Pregunta <?= $k + 1 ?>
+                                                                    </strong>
+
+                                                                    <button
+                                                                        type="button"
+                                                                        class="remove-question"
+                                                                    >
+                                                                        ×
+                                                                    </button>
+
+                                                                </div>
+
+                                                                <textarea
+                                                                    name="modulos[<?= $i ?>][lecciones][<?= $j ?>][preguntas][<?= $k ?>][pregunta]"
+                                                                    placeholder="Escribe tu pregunta..."
+                                                                    required
+                                                                ><?= htmlspecialchars($pregunta['pregunta'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+
+                                                                <p>Opciones de respuesta:</p>
+
+                                                                <div class="answers-container">
+
+                                                                    <?php foreach (($pregunta['respuestas'] ?? []) as $r => $respuesta): ?>
+
+                                                                        <div class="answer-item">
+
+                                                                            <input
+                                                                                type="radio"
+                                                                                name="modulos[<?= $i ?>][lecciones][<?= $j ?>][preguntas][<?= $k ?>][correcta]"
+                                                                                value="<?= $r ?>"
+                                                                                <?= (string)($pregunta['correcta'] ?? '') === (string)$r ? 'checked' : '' ?>
+                                                                                required
+                                                                            >
+
+                                                                            <input
+                                                                                type="text"
+                                                                                name="modulos[<?= $i ?>][lecciones][<?= $j ?>][preguntas][<?= $k ?>][respuestas][<?= $r ?>]"
+                                                                                value="<?= htmlspecialchars($respuesta, ENT_QUOTES, 'UTF-8') ?>"
+                                                                                placeholder="Escribe una respuesta..."
+                                                                                required
+                                                                            >
+
+                                                                            <button
+                                                                                type="button"
+                                                                                class="remove-answer"
+                                                                            >
+                                                                                ×
+                                                                            </button>
+
+                                                                        </div>
+
+                                                                    <?php endforeach; ?>
+
+                                                                </div>
+
+                                                                <button
+                                                                    type="button"
+                                                                    class="add-answer"
+                                                                >
+                                                                    ＋ Agregar opción
+                                                                </button>
+
+                                                            </div>
+
+                                                        <?php endforeach; ?>
+
+                                                    </div>
+
+                                                </div>
+
                                             </div>
+
                                         <?php endforeach; ?>
+
                                     </div>
+
                                     <button
                                         type="button"
                                         class="add-lesson"

@@ -53,6 +53,9 @@
             <a href="<?= htmlspecialchars( url('Controller/KardexController.php'),
                 ENT_QUOTES, 'UTF-8') ?>" class="sidebar__link"><span>⚙</span>Kardex
             </a>
+            <a href="<?= htmlspecialchars( url('Controller/CertificadoController.php'),
+                ENT_QUOTES, 'UTF-8') ?>" class="sidebar__link"><span>⚙</span>Certificados
+            </a>
         <?php endif; ?>
 
         <!-- OPCIONES DEL INSTRUCTOR -->

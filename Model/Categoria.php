@@ -1,6 +1,4 @@
-
 <?php
-
 class Categoria
 {
     private PDO $conexion;
@@ -104,6 +102,20 @@ class Categoria
         $resultado = $consulta->fetch();
 
         return $resultado ?: null;
+    }
+
+    public function obtener(): array
+    {
+        $sql = "SELECT
+                    id_categoria,
+                    nombre_categoria,
+                    descripcion
+                FROM categorias
+                ORDER BY id_categoria ASC";
+
+        $consulta = $this->conexion->query($sql);
+
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**

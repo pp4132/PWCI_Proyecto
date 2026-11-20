@@ -1,0 +1,526 @@
+
+/* =========================================
+   PAGINA DE CERTIFICADOS
+========================================= */
+
+.certificates-page {
+    padding-bottom: 50px;
+    animation: certificatesFadeIn .5s ease;
+}
+
+@keyframes certificatesFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* =========================================
+   ENCABEZADO
+========================================= */
+
+.certificates-page .courses-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+
+    margin-bottom: 35px;
+}
+
+.certificates-page .section-tag {
+    display: inline-block;
+
+    color: var(--color-primary-dark);
+
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+
+    margin-bottom: 10px;
+}
+
+.certificates-page .courses-heading h1 {
+    color: var(--color-text);
+
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+    font-weight: 800;
+
+    margin-bottom: 8px;
+}
+
+.certificates-page .courses-heading p {
+    color: var(--color-text-light);
+    font-size: .95rem;
+}
+
+
+/* =========================================
+   GRID DE CERTIFICADOS
+========================================= */
+
+.certificates-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(280px, 1fr));
+
+    gap: 24px;
+}
+
+
+/* =========================================
+   TARJETA DE CERTIFICADO
+========================================= */
+
+.certificate-card {
+    position: relative;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+
+    padding: 25px;
+
+    background: var(--color-surface);
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    box-shadow: var(--shadow-sm);
+
+    overflow: hidden;
+
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease,
+        border-color .25s ease;
+}
+
+.certificate-card::before {
+    content: "";
+
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 4px;
+    height: 100%;
+
+    background: var(--color-primary);
+}
+
+.certificate-card:hover {
+    transform: translateY(-5px);
+
+    box-shadow: var(--shadow-md);
+
+    border-color: var(--color-primary);
+}
+
+
+/* =========================================
+   ICONO DE CERTIFICADO
+========================================= */
+
+.certificate-card__icon {
+    flex-shrink: 0;
+
+    width: 65px;
+    height: 65px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(89, 238, 52, .12);
+
+    border-radius: var(--radius-md);
+
+    font-size: 2rem;
+}
+
+.certificate-detail__icon {
+    width: 90px;
+    height: 90px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin: 0 auto 20px;
+
+    background: rgba(89, 238, 52, .12);
+
+    border-radius: 50%;
+
+    font-size: 3rem;
+}
+
+
+/* =========================================
+   CONTENIDO DE LA TARJETA
+========================================= */
+
+.certificate-card__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.certificate-card__content h2 {
+    color: var(--color-text);
+
+    font-size: 1.15rem;
+    font-weight: 800;
+
+    line-height: 1.4;
+
+    margin: 8px 0 15px;
+
+    overflow-wrap: anywhere;
+}
+
+.certificate-card__content p {
+    color: var(--color-text-light);
+
+    font-size: .88rem;
+
+    margin-bottom: 7px;
+}
+
+.certificate-card__content .btn {
+    margin-top: 15px;
+}
+
+
+/* =========================================
+   DETALLE DEL CERTIFICADO
+========================================= */
+
+.certificate-detail {
+    width: min(100%, 850px);
+
+    margin: 20px auto;
+
+    padding: 45px 35px;
+
+    text-align: center;
+
+    background: var(--color-surface);
+
+    border: 1px solid var(--color-border);
+
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-md);
+
+    position: relative;
+
+    overflow: hidden;
+}
+
+.certificate-detail::before {
+    content: "";
+
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 5px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--color-primary),
+            var(--color-primary-dark)
+        );
+}
+
+.certificate-detail h2 {
+    color: var(--color-text);
+
+    font-size: 2rem;
+    font-weight: 800;
+
+    margin-bottom: 10px;
+}
+
+.certificate-detail > p {
+    color: var(--color-text-light);
+
+    font-size: .95rem;
+
+    margin-bottom: 10px;
+}
+
+.certificate-detail h3 {
+    color: var(--color-primary-dark);
+
+    font-size: 1.5rem;
+    font-weight: 800;
+
+    margin: 15px 0 25px;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   INFORMACION DEL CERTIFICADO
+========================================= */
+
+.certificate-information {
+    width: min(100%, 580px);
+
+    margin: 25px auto 30px;
+
+    padding: 22px 25px;
+
+    text-align: left;
+
+    background: var(--color-background);
+
+    border: 1px solid var(--color-border);
+
+    border-radius: var(--radius-md);
+}
+
+.certificate-information p {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    gap: 15px;
+
+    padding: 12px 0;
+
+    color: var(--color-text-light);
+
+    font-size: .9rem;
+
+    border-bottom: 1px solid var(--color-border);
+}
+
+.certificate-information p:last-child {
+    border-bottom: none;
+}
+
+.certificate-information strong {
+    color: var(--color-text);
+
+    font-weight: 700;
+
+    flex-shrink: 0;
+}
+
+
+/* =========================================
+   BOTONES DEL DETALLE
+========================================= */
+
+.certificate-detail .btn {
+    margin: 5px;
+
+    min-height: 44px;
+}
+
+.certificate-detail .btn--primary {
+    background: var(--color-primary);
+
+    color: #172033;
+}
+
+.certificate-detail .btn--primary:hover {
+    background: var(--color-primary-dark);
+
+    color: white;
+}
+
+.certificate-detail .btn--outline:hover {
+    color: var(--color-primary-dark);
+
+    border-color: var(--color-primary-dark);
+}
+
+
+/* =========================================
+   ESTADO VACIO
+========================================= */
+
+.certificates-page .courses-empty {
+    min-height: 350px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 40px 25px;
+
+    text-align: center;
+
+    background: var(--color-surface);
+
+    border: 1px dashed var(--color-border);
+
+    border-radius: var(--radius-lg);
+}
+
+.certificates-page .courses-empty__icon {
+    width: 85px;
+    height: 85px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 20px;
+
+    background: rgba(89, 238, 52, .12);
+
+    border-radius: 50%;
+
+    font-size: 2.8rem;
+}
+
+.certificates-page .courses-empty h2 {
+    color: var(--color-text);
+
+    font-size: 1.35rem;
+    font-weight: 800;
+
+    margin-bottom: 10px;
+}
+
+.certificates-page .courses-empty p {
+    max-width: 450px;
+
+    color: var(--color-text-light);
+
+    font-size: .95rem;
+
+    margin-bottom: 22px;
+}
+
+
+/* =========================================
+   RESPONSIVE TABLET
+========================================= */
+
+@media (max-width: 900px) {
+
+    .certificates-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 18px;
+    }
+
+    .certificate-card {
+        padding: 20px;
+    }
+
+    .certificate-detail {
+        padding: 35px 25px;
+    }
+
+}
+
+
+/* =========================================
+   RESPONSIVE MOVIL
+========================================= */
+
+@media (max-width: 600px) {
+
+    .certificates-page {
+        padding: 15px;
+    }
+
+    .certificates-page .courses-heading {
+        margin-bottom: 25px;
+    }
+
+    .certificates-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .certificate-card {
+        padding: 20px 16px;
+        gap: 13px;
+    }
+
+    .certificate-card__icon {
+        width: 52px;
+        height: 52px;
+
+        font-size: 1.6rem;
+    }
+
+    .certificate-card__content h2 {
+        font-size: 1.05rem;
+    }
+
+    .certificate-detail {
+        padding: 35px 18px;
+
+        border-radius: var(--radius-md);
+    }
+
+    .certificate-detail h2 {
+        font-size: 1.65rem;
+    }
+
+    .certificate-detail h3 {
+        font-size: 1.2rem;
+    }
+
+    .certificate-information {
+        padding: 15px;
+    }
+
+    .certificate-information p {
+        flex-direction: column;
+        gap: 3px;
+
+        font-size: .85rem;
+    }
+
+    .certificate-detail .btn {
+        width: 100%;
+        margin: 6px 0;
+    }
+
+    .certificates-page .courses-empty {
+        padding: 30px 18px;
+    }
+
+}
+
+
+/* =========================================
+   ACCESIBILIDAD
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .certificates-page,
+    .certificate-card {
+        animation: none;
+        transition: none;
+    }
+
+    .certificate-card:hover {
+        transform: none;
+    }
+
+}

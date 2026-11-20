@@ -162,11 +162,11 @@ $resenas = [];
                                 <span id="rating-total">0</span>
                                 reseñas
                             </a>
-                            <span>·</span>
+                            <!--<span>·</span>
                             <span>
                                 <?= (int) $curso["estudiantes"] ?>
                                 estudiantes
-                            </span>
+                            </span>-->
                         </div>
 
 
@@ -181,7 +181,7 @@ $resenas = [];
                         </p>
 
                         <!-- INFORMACIÓN -->
-                        <div class="course-meta">
+                        <!--<div class="course-meta">
                             <span>
                                 ◷
                                 <?= htmlspecialchars(
@@ -206,7 +206,7 @@ $resenas = [];
                                 ) ?>
                             </span>
                         </div>
-                    </div>
+                    </div>-->
 
                     <!-- =================================
                          TARJETA DE COMPRA
@@ -227,9 +227,9 @@ $resenas = [];
                                 <strong>
                                     $<?= $curso["precio"] ?>
                                 </strong>
-                                <del>
+                                <!--<del>
                                     $<?= $curso["precio_anterior"] ?>
-                                </del>
+                                </del>-->
                             </div>
 
                             <p class="price-note">
@@ -255,7 +255,7 @@ $resenas = [];
                             </p>
 
                             <!-- INCLUYE -->
-                            <div class="includes">
+                            <!--<div class="includes">
                                 <h3>
                                     Este curso incluye:
                                 </h3>
@@ -281,7 +281,7 @@ $resenas = [];
                                         </li>
                                     <?php endif; ?>
                                 </ul>
-                            </div>
+                            </div>-->
                         </div>
                     </aside>
                 </div>

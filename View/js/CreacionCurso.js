@@ -7,41 +7,83 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!container || !addModuleButton) return;
 
     // =====================================
-    // ACTUALIZAR NUMERACIÓN DE MÓDULOS
+    // ACTUALIZAR NOMBRES DE LOS CAMPOS
     // =====================================
 
     function actualizarModulos() {
 
-        const modulos = container.querySelectorAll(".module");
-
-        modulos.forEach((modulo, index) => {
+        container.querySelectorAll(".module").forEach((modulo, i) => {
 
             const numero = modulo.querySelector(".module__header span");
 
             if (numero) {
-                numero.textContent = `MÓDULO ${index + 1}`;
+                numero.textContent = `MÓDULO ${i + 1}`;
             }
 
             const titulo = modulo.querySelector(
-                'input[name$="[titulo]"]'
+                '.module__header input'
             );
 
             if (titulo) {
-                titulo.name = `modulos[${index}][titulo]`;
+                titulo.name = `modulos[${i}][titulo]`;
             }
 
-            const lecciones = modulo.querySelectorAll(
-                ".module__lessons input"
-            );
+            modulo.querySelectorAll(".lesson").forEach((leccion, j) => {
 
-            lecciones.forEach(leccion => {
-                leccion.name = `modulos[${index}][lecciones][]`;
+                const inputLeccion = leccion.querySelector(
+                    ".lesson__header input"
+                );
+
+                if (inputLeccion) {
+                    inputLeccion.name =
+                        `modulos[${i}][lecciones][${j}][titulo]`;
+                }
+
+                leccion.querySelectorAll(".question-item").forEach((pregunta, k) => {
+
+                    const textarea = pregunta.querySelector("textarea");
+
+                    if (textarea) {
+                        textarea.name =
+                            `modulos[${i}][lecciones][${j}][preguntas][${k}][pregunta]`;
+                    }
+
+                    pregunta.querySelectorAll(".answer-item").forEach((respuesta, r) => {
+
+                        const radio = respuesta.querySelector('input[type="radio"]');
+                        const texto = respuesta.querySelector('input[type="text"]');
+
+                        const nombre =
+                            `modulos[${i}][lecciones][${j}][preguntas][${k}]`;
+
+                        if (radio) {
+                            radio.name = `${nombre}[correcta]`;
+                            radio.value = r;
+                        }
+
+                        if (texto) {
+                            texto.name = `${nombre}[respuestas][${r}]`;
+                        }
+
+                    });
+
+                    const numeroPregunta = pregunta.querySelector(".question-number");
+
+                    if (numeroPregunta) {
+                        numeroPregunta.textContent = `Pregunta ${k + 1}`;
+                    }
+
+                });
+
             });
 
         });
+
     }
 
-    //Para que le video se visualice
+    // =====================================
+    // VIDEO
+    // =====================================
 
     const videoInput = document.getElementById("video");
     const videoPreview = document.getElementById("videoPreview");
@@ -56,9 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const archivo = videoInput.files[0];
 
-            if (!archivo) {
-                return;
-            }
+            if (!archivo) return;
 
             const tiposPermitidos = [
                 "video/mp4",
@@ -66,24 +106,16 @@ document.addEventListener("DOMContentLoaded", () => {
             ];
 
             if (!tiposPermitidos.includes(archivo.type)) {
-
                 alert("Selecciona un video MP4 o WEBM.");
-
                 videoInput.value = "";
-
                 videoContainer.hidden = true;
-
                 return;
             }
 
             if (archivo.size > 100 * 1024 * 1024) {
-
                 alert("El video no puede superar los 100 MB.");
-
                 videoInput.value = "";
-
                 videoContainer.hidden = true;
-
                 return;
             }
 
@@ -94,9 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
             videoTemporal = URL.createObjectURL(archivo);
 
             videoPreview.src = videoTemporal;
-
             videoName.textContent = archivo.name;
-
             videoContainer.hidden = false;
 
         });
@@ -115,48 +145,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
         modulo.innerHTML = `
             <div class="module__header">
-
                 <div>
-
                     <span>MÓDULO</span>
-
                     <input
                         type="text"
                         placeholder="Nombre del módulo"
                         maxlength="200"
                         required
                     >
-
                 </div>
 
-                <button
-                    type="button"
-                    class="module__menu remove-module"
-                >
-                    ×
-                </button>
-
+                <button type="button" class="module__menu remove-module">×</button>
             </div>
 
-            <div class="module__lessons">
+            <div class="module__lessons"></div>
 
-            </div>
-
-            <button
-                type="button"
-                class="add-lesson"
-            >
+            <button type="button" class="add-lesson">
                 ＋ Agregar lección
             </button>
         `;
 
         container.appendChild(modulo);
 
-        actualizarModulos();
+        agregarLeccion(modulo.querySelector(".module__lessons"));
 
-        agregarLeccion(
-            modulo.querySelector(".module__lessons")
-        );
+        actualizarModulos();
     }
 
     // =====================================
@@ -170,21 +183,37 @@ document.addEventListener("DOMContentLoaded", () => {
         leccion.className = "lesson";
 
         leccion.innerHTML = `
-            <span class="lesson__icon">▶</span>
+            <div class="lesson__header">
 
-            <input
-                type="text"
-                placeholder="Nombre de la lección"
-                maxlength="200"
-                required
-            >
+                <span class="lesson__icon">▶</span>
 
-            <button
-                type="button"
-                class="lesson__menu remove-lesson"
-            >
-                ×
-            </button>
+                <input
+                    type="text"
+                    placeholder="Nombre de la lección"
+                    maxlength="200"
+                    required
+                >
+
+                <button type="button" class="lesson__menu remove-lesson">×</button>
+
+            </div>
+
+            <div class="quiz-builder">
+
+                <div class="quiz-builder__header">
+                    <div>
+                        <strong>Cuestionario de la lección</strong>
+                        <small>Agrega preguntas para evaluar al estudiante.</small>
+                    </div>
+
+                    <button type="button" class="add-question">
+                        ＋ Pregunta
+                    </button>
+                </div>
+
+                <div class="questions-container"></div>
+
+            </div>
         `;
 
         contenedor.appendChild(leccion);
@@ -195,6 +224,94 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================
+    // CREAR PREGUNTA
+    // =====================================
+
+    function agregarPregunta(contenedor) {
+
+        const pregunta = document.createElement("div");
+
+        pregunta.className = "question-item";
+
+        pregunta.innerHTML = `
+            <div class="question-item__header">
+
+                <strong class="question-number">Pregunta</strong>
+
+                <button type="button" class="remove-question">×</button>
+
+            </div>
+
+            <textarea
+                placeholder="Escribe tu pregunta..."
+                required
+            ></textarea>
+
+            <p>Opciones de respuesta:</p>
+
+            <div class="answers-container"></div>
+
+            <button type="button" class="add-answer">
+                ＋ Agregar opción
+            </button>
+        `;
+
+        contenedor.appendChild(pregunta);
+
+        agregarRespuesta(
+            pregunta.querySelector(".answers-container"),
+            true
+        );
+
+        agregarRespuesta(
+            pregunta.querySelector(".answers-container"),
+            false
+        );
+
+        actualizarModulos();
+    }
+
+    // =====================================
+    // CREAR RESPUESTA
+    // =====================================
+
+    function agregarRespuesta(contenedor, seleccionar = false) {
+
+        if (contenedor.children.length >= 6) {
+            alert("Una pregunta puede tener máximo 6 respuestas.");
+            return;
+        }
+
+        const respuesta = document.createElement("div");
+
+        respuesta.className = "answer-item";
+
+        respuesta.innerHTML = `
+            <input
+                type="radio"
+                required
+                aria-label="Marcar como respuesta correcta"
+            >
+
+            <input
+                type="text"
+                placeholder="Escribe una respuesta..."
+                required
+            >
+
+            <button type="button" class="remove-answer">×</button>
+        `;
+
+        contenedor.appendChild(respuesta);
+
+        if (seleccionar) {
+            respuesta.querySelector('input[type="radio"]').checked = true;
+        }
+
+        actualizarModulos();
+    }
+
+    // =====================================
     // EVENTOS
     // =====================================
 
@@ -202,49 +319,105 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.addEventListener("click", event => {
 
+        const boton = event.target.closest("button");
+
+        if (!boton) return;
+
         // Agregar lección
 
-        if (event.target.closest(".add-lesson")) {
+        if (boton.matches(".add-lesson")) {
 
-            const modulo = event.target.closest(".module");
+            const modulo = boton.closest(".module");
 
-            const lista = modulo.querySelector(".module__lessons");
-
-            agregarLeccion(lista);
-
+            agregarLeccion(
+                modulo.querySelector(".module__lessons")
+            );
         }
 
         // Eliminar lección
 
-        if (event.target.closest(".remove-lesson")) {
+        else if (boton.matches(".remove-lesson")) {
 
-            const leccion = event.target.closest(".lesson");
-
-            const modulo = event.target.closest(".module");
+            const modulo = boton.closest(".module");
 
             if (modulo.querySelectorAll(".lesson").length <= 1) {
                 alert("Cada módulo debe tener al menos una lección.");
                 return;
             }
 
-            leccion.remove();
-
-            actualizarModulos();
+            boton.closest(".lesson").remove();
         }
 
         // Eliminar módulo
 
-        if (event.target.closest(".remove-module")) {
+        else if (boton.matches(".remove-module")) {
 
             if (container.querySelectorAll(".module").length <= 1) {
                 alert("El curso debe tener al menos un módulo.");
                 return;
             }
 
-            event.target.closest(".module").remove();
-
-            actualizarModulos();
+            boton.closest(".module").remove();
         }
+
+        // Agregar pregunta
+
+        else if (boton.matches(".add-question")) {
+
+            const leccion = boton.closest(".lesson");
+
+            agregarPregunta(
+                leccion.querySelector(".questions-container")
+            );
+        }
+
+        // Eliminar pregunta
+
+        else if (boton.matches(".remove-question")) {
+
+            boton.closest(".question-item").remove();
+        }
+
+        // Agregar respuesta
+
+        else if (boton.matches(".add-answer")) {
+
+            const pregunta = boton.closest(".question-item");
+
+            agregarRespuesta(
+                pregunta.querySelector(".answers-container")
+            );
+        }
+
+        // Eliminar respuesta
+
+        else if (boton.matches(".remove-answer")) {
+
+            const pregunta = boton.closest(".question-item");
+            const respuestas = pregunta.querySelectorAll(".answer-item");
+
+            if (respuestas.length <= 2) {
+                alert("Cada pregunta necesita al menos dos respuestas.");
+                return;
+            }
+
+            const respuesta = boton.closest(".answer-item");
+
+            const eraCorrecta = respuesta.querySelector(
+                'input[type="radio"]'
+            ).checked;
+
+            respuesta.remove();
+
+            // Si se elimina la correcta, seleccionar otra
+            if (eraCorrecta) {
+                pregunta.querySelector(
+                    '.answer-item input[type="radio"]'
+                ).checked = true;
+            }
+        }
+
+        actualizarModulos();
 
     });
 

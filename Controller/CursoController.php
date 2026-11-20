@@ -134,7 +134,10 @@ try {
             $errores[] = "El precio debe ser un número válido.";
         }
 
-        // Validar módulos
+
+        // ======================================
+        // VALIDAR MÓDULOS, LECCIONES Y CUESTIONARIOS
+        // ======================================
 
         $modulosLimpios = [];
 
@@ -143,13 +146,15 @@ try {
             count($valores['modulos']) < 1 ||
             count($valores['modulos']) > 50
         ) {
+
             $errores[] = "Agrega al menos un módulo.";
+
         } else {
 
             foreach ($valores['modulos'] as $modulo) {
 
                 if (!is_array($modulo)) {
-                    $errores[] = "La estructura de los módulos no es válida.";
+                    $errores[] = "La estructura del módulo no es válida.";
                     break;
                 }
 
@@ -178,22 +183,114 @@ try {
 
                 foreach ($leccionesRecibidas as $leccion) {
 
-                    if (!is_string($leccion)) {
-                        $errores[] = "Una lección contiene datos inválidos.";
+                    if (!is_array($leccion)) {
+                        $errores[] = "La estructura de una lección no es válida.";
                         break 2;
                     }
 
-                    $leccion = trim($leccion);
+                    // Validar título de lección
+
+                    $tituloLeccion = trim($leccion['titulo'] ?? '');
 
                     if (
-                        $leccion === '' ||
-                        mb_strlen($leccion) > 200
+                        $tituloLeccion === '' ||
+                        mb_strlen($tituloLeccion) > 200
                     ) {
                         $errores[] = "Todas las lecciones deben tener un título válido.";
                         break 2;
                     }
 
-                    $leccionesLimpias[] = $leccion;
+                    // Validar preguntas
+
+                    $preguntasRecibidas = $leccion['preguntas'] ?? [];
+
+                    if (
+                        !is_array($preguntasRecibidas) ||
+                        count($preguntasRecibidas) < 1 ||
+                        count($preguntasRecibidas) > 50
+                    ) {
+                        $errores[] = "Cada lección debe tener entre 1 y 50 preguntas.";
+                        break 2;
+                    }
+
+                    $preguntasLimpias = [];
+
+                    foreach ($preguntasRecibidas as $pregunta) {
+
+                        if (!is_array($pregunta)) {
+                            $errores[] = "La estructura de una pregunta no es válida.";
+                            break 3;
+                        }
+
+                        $textoPregunta = trim($pregunta['pregunta'] ?? '');
+
+                        if (
+                            $textoPregunta === '' ||
+                            mb_strlen($textoPregunta) > 2000
+                        ) {
+                            $errores[] = "Todas las preguntas deben tener un texto válido.";
+                            break 3;
+                        }
+
+                        // Validar respuestas
+
+                        $respuestasRecibidas = $pregunta['respuestas'] ?? [];
+
+                        if (
+                            !is_array($respuestasRecibidas) ||
+                            count($respuestasRecibidas) < 2 ||
+                            count($respuestasRecibidas) > 6
+                        ) {
+                            $errores[] = "Cada pregunta debe tener entre 2 y 6 respuestas.";
+                            break 3;
+                        }
+
+                        $respuestasLimpias = [];
+
+                        foreach ($respuestasRecibidas as $respuesta) {
+
+                            if (!is_string($respuesta)) {
+                                $errores[] = "Una respuesta contiene datos inválidos.";
+                                break 4;
+                            }
+
+                            $respuesta = trim($respuesta);
+
+                            if (
+                                $respuesta === '' ||
+                                mb_strlen($respuesta) > 1000
+                            ) {
+                                $errores[] = "Todas las respuestas deben tener un texto válido.";
+                                break 4;
+                            }
+
+                            $respuestasLimpias[] = $respuesta;
+                        }
+
+                        // Validar respuesta correcta
+
+                        $correcta = $pregunta['correcta'] ?? null;
+
+                        if (
+                            !is_scalar($correcta) ||
+                            !preg_match('/^(0|[1-5])$/', (string)$correcta) ||
+                            (int)$correcta >= count($respuestasLimpias)
+                        ) {
+                            $errores[] = "Selecciona una respuesta correcta para cada pregunta.";
+                            break 2;
+                        }
+
+                        $preguntasLimpias[] = [
+                            'pregunta' => $textoPregunta,
+                            'respuestas' => $respuestasLimpias,
+                            'correcta' => (int)$correcta
+                        ];
+                    }
+
+                    $leccionesLimpias[] = [
+                        'titulo' => $tituloLeccion,
+                        'preguntas' => $preguntasLimpias
+                    ];
                 }
 
                 $modulosLimpios[] = [
@@ -202,7 +299,6 @@ try {
                 ];
             }
         }
-
         
         // ======================================
         // PROCESAR VIDEO OBLIGATORIO
@@ -386,6 +482,12 @@ try {
     error_log("Error en CursoController: " . $e->getMessage());
 
     http_response_code(500);
+
+        ErrorHandler::handle(
+        $e,
+        'en crear el curso',
+        true
+    );
 
     exit("No se pudo procesar la creación del curso. Revisa el registro de errores.");
 }
