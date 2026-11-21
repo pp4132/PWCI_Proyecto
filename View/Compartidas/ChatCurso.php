@@ -1,222 +1,57 @@
+
 <?php
-require_once __DIR__ . "/../../Middleware/AuthMiddleware.php";
-AuthMiddleware::requiereRol([
-    "Administrador",
-    "Instructor",
-    "Estudiante"
-]);
 
-/*
-|--------------------------------------------------------------------------
-| CHAT DE CURSO - VISTA COMPARTIDA
-|--------------------------------------------------------------------------
-|
-| Esta vista puede ser utilizada por:
-|
-| - Estudiante
-| - Instructor
-| - Administrador
-|
-| El Controller determinará posteriormente qué conversaciones puede
-| consultar cada tipo de usuario.
-|
-| Por ahora se utilizan datos de ejemplo para visualizar el diseño.
-|
-|--------------------------------------------------------------------------
-*/
+$inicial = strtoupper(substr($nombreUsuario, 0, 1));
+$endpointChat = url("Controller/ChatCursoController.php");
 
+function chatEscapar($valor): string
+{
+    return htmlspecialchars(
+        (string) $valor,
+        ENT_QUOTES,
+        "UTF-8"
+    );
+}
 
-$nombre = "Carlos";
-$apellido = "Ramírez";
-$rol = "Instructor";
+$usuario = $datos["usuario"] ?? [];
+$estadisticas = $datos["estadisticas"] ?? [];
+$cursos = $datos["cursos"] ?? [];
+$actividad = $datos["actividad"] ?? [];
 
-$inicial = strtoupper(
-    substr($nombre, 0, 1)
+$nombre = $usuario["nombre"] ?? "Usuario";
+$apellido = $usuario["apellido"] ?? "";
+$rol = $usuario["rol"] ?? "Usuario";
+
+$inicial = mb_strtoupper(
+    mb_substr($nombre, 0, 1, "UTF-8"),
+    "UTF-8"
 );
-
-
-// =====================================================
-// CONVERSACIONES
-// =====================================================
-
-$conversaciones = [
-
-    [
-        "id" => 1,
-        "nombre" => "Ana López",
-        "inicial" => "A",
-        "curso" => "PHP desde cero",
-        "mensaje" => "¿Podrías explicar nuevamente el ejercicio?",
-        "hora" => "10:42",
-        "no_leidos" => 2,
-        "color" => "purple"
-    ],
-
-    [
-        "id" => 2,
-        "nombre" => "Miguel Torres",
-        "inicial" => "M",
-        "curso" => "JavaScript moderno",
-        "mensaje" => "Muchas gracias por la explicación.",
-        "hora" => "09:18",
-        "no_leidos" => 0,
-        "color" => "blue"
-    ],
-
-    [
-        "id" => 3,
-        "nombre" => "Sofía Hernández",
-        "inicial" => "S",
-        "curso" => "PHP desde cero",
-        "mensaje" => "Ya pude completar la actividad.",
-        "hora" => "Ayer",
-        "no_leidos" => 0,
-        "color" => "orange"
-    ],
-
-    [
-        "id" => 4,
-        "nombre" => "Daniel García",
-        "inicial" => "D",
-        "curso" => "Bases de datos con MySQL",
-        "mensaje" => "¿Cuándo estará disponible el siguiente módulo?",
-        "hora" => "Ayer",
-        "no_leidos" => 1,
-        "color" => "green"
-    ],
-
-    [
-        "id" => 5,
-        "nombre" => "Laura Martínez",
-        "inicial" => "L",
-        "curso" => "Diseño de interfaces UI/UX",
-        "mensaje" => "Tengo una duda sobre el proyecto final.",
-        "hora" => "12 Sep",
-        "no_leidos" => 0,
-        "color" => "pink"
-    ]
-
-];
-
-
-// =====================================================
-// MENSAJES DE EJEMPLO
-// =====================================================
-
-$mensajes = [
-
-    [
-        "emisor" => "Ana López",
-        "inicial" => "A",
-        "mensaje" => "Hola Carlos, tengo una duda con el ejercicio de variables.",
-        "hora" => "10:35",
-        "propio" => false
-    ],
-
-    [
-        "emisor" => "Carlos Ramírez",
-        "inicial" => "C",
-        "mensaje" => "¡Hola Ana! Claro, dime qué parte te está dando problemas.",
-        "hora" => "10:37",
-        "propio" => true
-    ],
-
-    [
-        "emisor" => "Ana López",
-        "inicial" => "A",
-        "mensaje" => "No entiendo muy bien cuándo debería utilizar una variable de tipo string.",
-        "hora" => "10:39",
-        "propio" => false
-    ],
-
-    [
-        "emisor" => "Carlos Ramírez",
-        "inicial" => "C",
-        "mensaje" => "Una variable string se utiliza cuando necesitas almacenar texto. Por ejemplo, el nombre de un usuario.",
-        "hora" => "10:41",
-        "propio" => true
-    ],
-
-    [
-        "emisor" => "Ana López",
-        "inicial" => "A",
-        "mensaje" => "¿Podrías explicar nuevamente el ejercicio?",
-        "hora" => "10:42",
-        "propio" => false
-    ]
-
-];
 
 ?>
 
 <!DOCTYPE html>
-
 <html lang="es">
 
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <title>Chat de cursos | Academia</title>
 
-    <title>
-        Chat | Academia
-    </title>
-
-
-    <!-- CSS GENERAL -->
-
-    <link
-        rel="stylesheet"
-        href="../css/Style.css"
-    >
-
-
-    <!-- CSS DEL DASHBOARD -->
-
-    <link
-        rel="stylesheet"
-        href="../css/Tablero.css"
-    >
-
-
-    <!-- CSS DEL CHAT -->
-
-    <link
-        rel="stylesheet"
-        href="../css/ChatCurso.css"
-    >
-
+    <link rel="stylesheet" href="../View/css/Style.css">
+    <link rel="stylesheet" href="../View/css/Tablero.css">
+    <link rel="stylesheet" href="../View/css/ChatCurso.css">
 </head>
-
 
 <body class="dashboard-body">
 
-
 <div class="dashboard">
 
-
-    <!-- =====================================================
-         SIDEBAR
-    ====================================================== -->
-    <?php require_once __DIR__ . '/SideBar.php';?>
-
-
-
-    <!-- =====================================================
-         CONTENIDO PRINCIPAL
-    ====================================================== -->
+    <?php require_once __DIR__ . "/SideBar.php"; ?>
 
     <main class="dashboard-main">
 
-
-        <!-- HEADER -->
-
         <header class="dashboard-header">
-
 
             <button
                 type="button"
@@ -226,532 +61,262 @@ $mensajes = [
                 ☰
             </button>
 
-
             <div class="dashboard-header__search">
-
                 <span>🔍</span>
-
-                <input
-                    type="search"
-                    placeholder="Buscar cursos..."
-                >
-
+                <input type="search" placeholder="Buscar cursos...">
             </div>
-
 
             <div class="dashboard-header__actions">
 
-
-                <button
-                    type="button"
-                    class="notification-button"
-                    aria-label="Notificaciones"
-                >
-
-                    ♢
-
-                    <span>2</span>
-
-                </button>
-
-
                 <div class="header-user">
 
-
                     <div class="header-user__avatar">
-
-                        <?= htmlspecialchars($inicial) ?>
-
+                        <?= chatEscapar($inicial) ?>
                     </div>
-
 
                     <div>
-
-                        <strong>
-
-                            <?= htmlspecialchars($nombre) ?>
-
-                        </strong>
-
-
-                        <span>
-
-                            <?= htmlspecialchars($rol) ?>
-
-                        </span>
-
+                        <strong><?= chatEscapar($nombreUsuario) ?></strong>
+                        <span><?= chatEscapar($rol) ?></span>
                     </div>
 
-
                 </div>
-
 
             </div>
 
-
         </header>
-
-
-
-        <!-- =====================================================
-             CHAT
-        ====================================================== -->
 
         <div class="chat-page">
 
-
-            <!-- =================================================
-                 LISTA DE CONVERSACIONES
-            ================================================== -->
+            <!-- LISTA DE CURSOS -->
 
             <aside class="chat-sidebar">
 
-
                 <div class="chat-sidebar__header">
 
-
                     <div>
-
-                        <span class="section-tag">
-                            COMUNICACIÓN
-                        </span>
-
-
-                        <h1>
-                            Mensajes
-                        </h1>
-
+                        <span class="section-tag">COMUNICACIÓN</span>
+                        <h1>Mensajes</h1>
                     </div>
 
-
                     <span class="chat-count">
-                        5
+                        <?= count($cursos) ?>
                     </span>
 
-
                 </div>
-
-
-                <!-- BUSCADOR -->
-
-                <div class="chat-search">
-
-
-                    <span>
-                        🔍
-                    </span>
-
-
-                    <input
-                        type="search"
-                        placeholder="Buscar conversación..."
-                    >
-
-
-                </div>
-
-
-
-                <!-- FILTROS -->
-
-                <div class="chat-tabs">
-
-
-                    <button
-                        type="button"
-                        class="chat-tab active"
-                    >
-                        Todos
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="chat-tab"
-                    >
-                        No leídos
-                    </button>
-
-
-                </div>
-
-
-
-                <!-- CONVERSACIONES -->
 
                 <div class="conversation-list">
 
+                    <?php if (empty($cursos)): ?>
 
-                    <?php foreach (
-                        $conversaciones as $index => $conversacion
-                    ): ?>
+                        <p class="courses-empty">
+                            No tienes cursos disponibles para conversar.
+                        </p>
 
+                    <?php else: ?>
 
-                        <button
-                            type="button"
-                            class="
-                                conversation
-                                <?= $index === 0
+                        <?php foreach ($cursos as $curso): ?>
+
+                            <a
+                                href="<?= chatEscapar(
+                                    $endpointChat . "?id=" . (int) $curso["id_curso"]
+                                ) ?>"
+                                class="conversation <?= 
+                                    (int) $curso["id_curso"] === (int) $idCurso
                                     ? "active"
-                                    : "" ?>
-                            "
-                        >
-
-
-                            <div
-                                class="
-                                    conversation__avatar
-                                    <?= htmlspecialchars(
-                                        $conversacion["color"]
-                                    ) ?>
-                                "
+                                    : ""
+                                ?>"
                             >
 
-                                <?= htmlspecialchars(
-                                    $conversacion["inicial"]
-                                ) ?>
+                                <div class="conversation__avatar purple">
+                                    <?= chatEscapar(
+                                        strtoupper(substr($curso["nombre_curso"], 0, 1))
+                                    ) ?>
+                                </div>
 
+                                <div class="conversation__content">
 
-                            </div>
+                                    <div class="conversation__top">
+                                        <strong>
+                                            <?= chatEscapar($curso["nombre_curso"]) ?>
+                                        </strong>
+                                    </div>
 
+                                    <span class="conversation__course">
+                                        Chat del curso
+                                    </span>
 
-                            <div class="conversation__content">
-
-
-                                <div
-                                    class="
-                                        conversation__top
-                                    "
-                                >
-
-                                    <strong>
-
-                                        <?= htmlspecialchars(
-                                            $conversacion["nombre"]
-                                        ) ?>
-
-                                    </strong>
-
-
-                                    <small>
-
-                                        <?= htmlspecialchars(
-                                            $conversacion["hora"]
-                                        ) ?>
-
-                                    </small>
+                                    <p>
+                                        Entrar a la conversación
+                                    </p>
 
                                 </div>
 
+                            </a>
 
-                                <span
-                                    class="
-                                        conversation__course
-                                    "
-                                >
+                        <?php endforeach; ?>
 
-                                    <?= htmlspecialchars(
-                                        $conversacion["curso"]
-                                    ) ?>
-
-                                </span>
-
-
-                                <p>
-
-                                    <?= htmlspecialchars(
-                                        $conversacion["mensaje"]
-                                    ) ?>
-
-                                </p>
-
-
-                            </div>
-
-
-                            <?php if (
-                                $conversacion["no_leidos"] > 0
-                            ): ?>
-
-                                <span
-                                    class="
-                                        conversation__badge
-                                    "
-                                >
-
-                                    <?= htmlspecialchars(
-                                        $conversacion["no_leidos"]
-                                    ) ?>
-
-                                </span>
-
-                            <?php endif; ?>
-
-
-                        </button>
-
-
-                    <?php endforeach; ?>
-
+                    <?php endif; ?>
 
                 </div>
-
 
             </aside>
 
-
-
-            <!-- =================================================
-                 CONVERSACIÓN
-            ================================================== -->
+            <!-- VENTANA DEL CHAT -->
 
             <section class="chat-window">
 
+                <?php if ($cursoSeleccionado === null): ?>
 
-                <!-- CABECERA -->
-
-                <header class="chat-window__header">
-
-
-                    <div class="chat-contact">
-
-
-                        <div
-                            class="
-                                chat-contact__avatar
-                                purple
-                            "
-                        >
-                            A
-                        </div>
-
-
-                        <div>
-
-                            <strong>
-                                Ana López
-                            </strong>
-
-
-                            <span>
-
-                                Curso:
-                                PHP desde cero
-
-                            </span>
-
-                        </div>
-
-
+                    <div class="courses-empty">
+                        <h2>No hay cursos disponibles</h2>
+                        <p>No tienes acceso a ningún chat de curso.</p>
                     </div>
 
+                <?php else: ?>
 
-                    <div class="chat-window__actions">
+                    <header class="chat-window__header">
 
+                        <div class="chat-contact">
 
-                        <button
-                            type="button"
-                            aria-label="Información"
-                        >
-                            ⓘ
-                        </button>
-
-
-                        <button
-                            type="button"
-                            aria-label="Más opciones"
-                        >
-                            ⋮
-                        </button>
-
-
-                    </div>
-
-
-                </header>
-
-
-
-                <!-- INFORMACIÓN DEL CURSO -->
-
-                <div class="chat-course-info">
-
-
-                    <div>
-
-                        <span>
-                            CONVERSACIÓN DEL CURSO
-                        </span>
-
-
-                        <strong>
-                            PHP desde cero
-                        </strong>
-
-                    </div>
-
-
-                    <a
-                        href="../Public/CursoPreambulo.php?id=1"
-                        class="chat-course-link"
-                    >
-                        Ver curso →
-                    </a>
-
-
-                </div>
-
-
-
-                <!-- MENSAJES -->
-
-                <div class="messages">
-
-
-                    <div class="messages__date">
-                        Hoy
-                    </div>
-
-
-                    <?php foreach (
-                        $mensajes as $mensaje
-                    ): ?>
-
-
-                        <div
-                            class="
-                                message-row
-                                <?= $mensaje["propio"]
-                                    ? "message-row--own"
-                                    : "" ?>
-                            "
-                        >
-
-
-                            <?php if (
-                                !$mensaje["propio"]
-                            ): ?>
-
-
-                                <div
-                                    class="
-                                        message-avatar
-                                        purple
-                                    "
-                                >
-
-                                    <?= htmlspecialchars(
-                                        $mensaje["inicial"]
-                                    ) ?>
-
-                                </div>
-
-
-                            <?php endif; ?>
-
-
-                            <div class="message">
-
-
-                                <div class="message__bubble">
-
-                                    <?= htmlspecialchars(
-                                        $mensaje["mensaje"]
-                                    ) ?>
-
-                                </div>
-
-
-                                <small class="message__time">
-
-                                    <?= htmlspecialchars(
-                                        $mensaje["hora"]
-                                    ) ?>
-
-                                    <?php if (
-                                        $mensaje["propio"]
-                                    ): ?>
-
-                                        ✓✓
-
-                                    <?php endif; ?>
-
-                                </small>
-
-
+                            <div class="chat-contact__avatar purple">
+                                <?= chatEscapar(
+                                    strtoupper(substr($cursoSeleccionado["nombre_curso"], 0, 1))
+                                ) ?>
                             </div>
 
+                            <div>
+                                <strong>
+                                    <?= chatEscapar($cursoSeleccionado["nombre_curso"]) ?>
+                                </strong>
+
+                                <span>Conversación del curso</span>
+                            </div>
 
                         </div>
 
+                    </header>
 
-                    <?php endforeach; ?>
+                    <div class="chat-course-info">
 
+                        <div>
+                            <span>CONVERSACIÓN DEL CURSO</span>
 
-                </div>
+                            <strong>
+                                <?= chatEscapar($cursoSeleccionado["nombre_curso"]) ?>
+                            </strong>
+                        </div>
 
+                    </div>
 
+                    <!-- CONTENEDOR DE MENSAJES -->
 
-                <!-- ESCRIBIR -->
-
-                <form
-                    class="chat-input"
-                    action="#"
-                    method="POST"
-                >
-
-
-                    <button
-                        type="button"
-                        aria-label="Adjuntar archivo"
-                    >
-                        ＋
-                    </button>
-
-
-                    <input
-                        type="text"
-                        name="mensaje"
-                        placeholder="Escribe un mensaje..."
+                    <div
+                        class="messages"
+                        id="messages"
+                        data-endpoint="<?= chatEscapar($endpointChat) ?>"
+                        data-course="<?= (int) $idCurso ?>"
+                        data-user="<?= (int) $idUsuario ?>"
                     >
 
+                        <?php if (empty($mensajes)): ?>
 
-                    <button
-                        type="button"
-                        aria-label="Emoji"
+                            <div class="messages__date">
+                                Inicio de la conversación
+                            </div>
+
+                        <?php else: ?>
+
+                            <?php foreach ($mensajes as $mensaje): ?>
+
+                                <?php
+                                    $propio = (int) $mensaje["id_usuario"] === $idUsuario;
+                                    $emisor = trim(
+                                        $mensaje["nombre"] . " " .
+                                        ($mensaje["apellidos"] ?? "")
+                                    );
+                                ?>
+
+                                <div class="message-row <?= $propio ? "message-row--own" : "" ?>">
+
+                                    <?php if (!$propio): ?>
+                                        <div class="message-avatar purple">
+                                            <?= chatEscapar(
+                                                strtoupper(substr($mensaje["nombre"], 0, 1))
+                                            ) ?>
+                                        </div>
+                                    <?php endif; ?>
+
+                                    <div class="message">
+
+                                        <?php if (!$propio): ?>
+                                            <small class="message__sender">
+                                                <?= chatEscapar($emisor) ?>
+                                            </small>
+                                        <?php endif; ?>
+
+                                        <div class="message__bubble">
+                                            <?= nl2br(chatEscapar($mensaje["mensaje"])) ?>
+                                        </div>
+
+                                        <small class="message__time">
+                                            <?= chatEscapar(
+                                                date("d/m/Y H:i", strtotime($mensaje["fecha_mensaje"]))
+                                            ) ?>
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
+                            <?php endforeach; ?>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                    <!-- FORMULARIO -->
+
+                    <form
+                        class="chat-input"
+                        id="chatForm"
+                        data-token="<?= chatEscapar($tokenCSRF) ?>"
                     >
-                        ☺
-                    </button>
 
+                        <input
+                            type="text"
+                            name="mensaje"
+                            id="mensaje"
+                            placeholder="Escribe un mensaje..."
+                            maxlength="2000"
+                            autocomplete="off"
+                            required
+                        >
 
-                    <button
-                        type="submit"
-                        class="chat-input__send"
-                        aria-label="Enviar mensaje"
-                    >
-                        ↑
-                    </button>
+                        <button
+                            type="submit"
+                            class="chat-input__send"
+                            id="sendMessage"
+                            aria-label="Enviar mensaje"
+                        >
+                            ↑
+                        </button>
 
+                    </form>
 
-                </form>
+                    <p id="chatStatus" aria-live="polite"></p>
 
+                <?php endif; ?>
 
             </section>
 
-
         </div>
-
 
     </main>
 
-
 </div>
 
-
-
-<script src="../js/Main.js"></script>
-
+<script src="../View/js/Main.js"></script>
+<script src="../View/js/ChatCurso.js"></script>
 
 </body>
-
 </html>

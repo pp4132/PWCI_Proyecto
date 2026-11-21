@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
 require_once __DIR__ . '/../Model/UsuarioAdmin.php';
 
+
 AuthMiddleware::requiereRol(['Administrador']);
 
 $idUsuario = AuthMiddleware::obtenerUsuarioId();

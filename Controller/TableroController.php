@@ -3,6 +3,7 @@
 require_once __DIR__ . "/../Middleware/AuthMiddleware.php";
 require_once __DIR__ . "/../Model/conexion.php";
 require_once __DIR__ . "/../Model/Tablero.php";
+require_once __DIR__ . '/../Model/Usuario.php';
 
 AuthMiddleware::requiereRol([
     "Administrador",
@@ -17,25 +18,9 @@ try {
     $database = new Database();
     $db = $database->conectar();
 
-    $sql = "
-        SELECT
-            u.id_usuario,
-            u.nombre,
-            u.apellidos,
-            u.email,
-            u.foto,
-            u.estatus,
-            r.nombre_rol
-        FROM usuarios u
-        INNER JOIN roles r ON r.id_rol = u.id_rol
-        WHERE u.id_usuario = :id
-        LIMIT 1
-    ";
-
-    $stmt = $db->prepare($sql);
-    $stmt->execute(["id" => $idUsuario]);
-
-    $usuarioDB = $stmt->fetch();
+    
+    $modeloUsuario = new Usuario($db);
+    $usuarioDB = $modeloUsuario->obtenerUsuario($idUsuario);
 
     if (
         !$usuarioDB ||

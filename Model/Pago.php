@@ -206,4 +206,213 @@ public function crearPendiente(
         $stmt = $this->conexion->prepare($sql);
         $stmt->execute(['referencia' => $sessionId]);
     }
+
+
+/**
+ * Obtiene el resumen de ventas e ingresos de un instructor.
+ */
+public function obtenerResumenInstructor(int $idInstructor): array
+{
+    $sql = "
+        SELECT
+            COUNT(p.id_pago) AS total_ventas,
+
+            COALESCE(SUM(p.monto), 0) AS ingresos_totales,
+
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN YEAR(p.fecha_pago) = YEAR(CURDATE())
+                        AND MONTH(p.fecha_pago) = MONTH(CURDATE())
+                        THEN p.monto
+                        ELSE 0
+                    END
+                ),
+                0
+            ) AS ingresos_mes,
+
+            COUNT(
+                CASE
+                    WHEN YEAR(p.fecha_pago) = YEAR(CURDATE())
+                    AND MONTH(p.fecha_pago) = MONTH(CURDATE())
+                    THEN p.id_pago
+                END
+            ) AS ventas_mes,
+
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN p.fecha_pago >= DATE_FORMAT(
+                            DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
+                            '%Y-%m-01'
+                        )
+                        AND p.fecha_pago < DATE_FORMAT(
+                            CURDATE(),
+                            '%Y-%m-01'
+                        )
+                        THEN p.monto
+                        ELSE 0
+                    END
+                ),
+                0
+            ) AS ingresos_mes_anterior
+
+        FROM pagos p
+
+        INNER JOIN cursos c
+            ON c.id_curso = p.id_curso
+
+        WHERE c.id_instructor = :idInstructor
+        AND p.estado_pago = 'Completado'
+    ";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    $stmt->execute([
+        'idInstructor' => $idInstructor
+    ]);
+
+    return $stmt->fetch() ?: [];
+}
+
+/**
+ * Obtiene las últimas 10 ventas de los cursos del instructor.
+ */
+public function obtenerVentasRecientes(int $idInstructor): array
+{
+    $sql = "
+        SELECT
+            p.id_pago,
+            p.monto,
+            p.fecha_pago,
+            p.estado_pago,
+            p.metodo_pago,
+
+            c.id_curso,
+            c.nombre_curso,
+
+            u.id_usuario,
+            u.nombre,
+            u.apellidos
+
+        FROM pagos p
+
+        INNER JOIN cursos c
+            ON c.id_curso = p.id_curso
+
+        INNER JOIN usuarios u
+            ON u.id_usuario = p.id_estudiante
+
+        WHERE c.id_instructor = :idInstructor
+
+        ORDER BY
+            p.fecha_pago DESC,
+            p.id_pago DESC
+
+        LIMIT 10
+    ";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    $stmt->execute([
+        'idInstructor' => $idInstructor
+    ]);
+
+    return $stmt->fetchAll();
+}
+
+/**
+ * Obtiene los cinco cursos con más ventas completadas.
+ */
+public function obtenerRankingCursos(int $idInstructor): array
+{
+    $sql = "
+        SELECT
+            c.id_curso,
+            c.nombre_curso,
+            c.imagen_url,
+
+            COUNT(p.id_pago) AS total_ventas,
+
+            COALESCE(SUM(p.monto), 0) AS ingresos
+
+        FROM cursos c
+
+        INNER JOIN pagos p
+            ON p.id_curso = c.id_curso
+
+        WHERE c.id_instructor = :idInstructor
+        AND p.estado_pago = 'Completado'
+
+        GROUP BY
+            c.id_curso,
+            c.nombre_curso,
+            c.imagen_url
+
+        ORDER BY
+            total_ventas DESC,
+            ingresos DESC
+
+        LIMIT 5
+    ";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    $stmt->execute([
+        'idInstructor' => $idInstructor
+    ]);
+
+    return $stmt->fetchAll();
+}
+
+/**
+ * Obtiene los ingresos por mes de los últimos 12 meses.
+ */
+public function obtenerIngresosUltimos12Meses(int $idInstructor): array
+{
+    $sql = "
+        SELECT
+            DATE_FORMAT(
+                p.fecha_pago,
+                '%Y-%m'
+            ) AS periodo,
+
+            COALESCE(SUM(p.monto), 0) AS ingresos
+
+        FROM pagos p
+
+        INNER JOIN cursos c
+            ON c.id_curso = p.id_curso
+
+        WHERE c.id_instructor = :idInstructor
+
+        AND p.estado_pago = 'Completado'
+
+        AND p.fecha_pago >= DATE_FORMAT(
+            DATE_SUB(CURDATE(), INTERVAL 11 MONTH),
+            '%Y-%m-01'
+        )
+
+        AND p.fecha_pago < DATE_FORMAT(
+            DATE_ADD(CURDATE(), INTERVAL 1 MONTH),
+            '%Y-%m-01'
+        )
+
+        GROUP BY DATE_FORMAT(
+            p.fecha_pago,
+            '%Y-%m'
+        )
+
+        ORDER BY periodo ASC
+    ";
+
+    $stmt = $this->conexion->prepare($sql);
+
+    $stmt->execute([
+        'idInstructor' => $idInstructor
+    ]);
+
+    return $stmt->fetchAll();
+}
+
 }

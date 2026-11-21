@@ -5,6 +5,7 @@ session_start();
 
 require_once __DIR__ . '/../Model/ENV.php';
 require_once __DIR__ . '/../Model/conexion.php';
+require_once __DIR__ . '/../Model/ErrorHandler.php';
 require_once __DIR__ . '/../Controller/ApiPagosController.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -102,6 +103,12 @@ try {
     error_log('Error interno de pagos: ' . $e);
 
     http_response_code(500);
+
+        ErrorHandler::handle(
+        $e,
+        'Cargar cursos',
+        true
+    );
 
     echo json_encode([
         'success' => false,

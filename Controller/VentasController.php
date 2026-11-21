@@ -1,10 +1,14 @@
+
 <?php
+
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
+require_once __DIR__ . '/../Model/Usuario.php';
+require_once __DIR__ . '/../Model/Pago.php';
 
 // =====================================================
-// SEGURIDAD
+// 1. SEGURIDAD
 // =====================================================
 
 AuthMiddleware::requiereRol(['Instructor']);
@@ -14,33 +18,21 @@ $rolSesion = AuthMiddleware::obtenerRol();
 
 try {
 
+    // =====================================================
+    // 2. CONEXIÓN Y MODELOS
+    // =====================================================
+
     $database = new Database();
     $db = $database->conectar();
 
+    $modeloUsuario = new Usuario($db);
+    $modeloPago = new Pago($db);
+
     // =====================================================
-    // 1. DATOS DEL INSTRUCTOR
+    // 3. DATOS DEL INSTRUCTOR
     // =====================================================
 
-    $sqlUsuario = "
-        SELECT
-            u.id_usuario,
-            u.nombre,
-            u.apellidos,
-            u.email,
-            u.foto,
-            u.estatus,
-            r.nombre_rol
-        FROM usuarios u
-        INNER JOIN roles r
-            ON r.id_rol = u.id_rol
-        WHERE u.id_usuario = :id
-        LIMIT 1
-    ";
-
-    $stmt = $db->prepare($sqlUsuario);
-    $stmt->execute(['id' => $idUsuario]);
-
-    $usuarioDB = $stmt->fetch();
+    $usuarioDB = $modeloUsuario->obtenerUsuario($idUsuario);
 
     if (
         !$usuarioDB ||
@@ -50,7 +42,13 @@ try {
         exit('La cuenta no está activa o no existe.');
     }
 
-    $claveRol = strtolower(trim($usuarioDB['nombre_rol']));
+    // =====================================================
+    // 4. VALIDAR ROL
+    // =====================================================
+
+    $claveRol = strtolower(
+        trim($usuarioDB['nombre_rol'])
+    );
 
     if (
         $claveRol !== 'instructor' ||
@@ -60,6 +58,10 @@ try {
         exit('La sesión no coincide con el rol actual.');
     }
 
+    // =====================================================
+    // 5. PREPARAR DATOS DEL USUARIO
+    // =====================================================
+
     $datos = [
         'usuario' => [
             'id' => (int) $usuarioDB['id_usuario'],
@@ -68,88 +70,33 @@ try {
             'correo' => $usuarioDB['email'],
             'foto' => $usuarioDB['foto'],
             'telefono' => '',
-            'rol' => $claveRol === 'instructor'
-                ? 'Instructor'
-                : ''
+            'rol' => 'Instructor'
         ]
     ];
 
     // =====================================================
-    // 2. RESUMEN DE VENTAS
+    // 6. RESUMEN DE VENTAS
     // =====================================================
 
-    $sqlResumen = "
-        SELECT
+    $resumenDB = $modeloPago->obtenerResumenInstructor(
+        $idUsuario
+    );
 
-            COUNT(p.id_pago) AS total_ventas,
+    $ingresosTotales = (float) (
+        $resumenDB['ingresos_totales'] ?? 0
+    );
 
-            COALESCE(
-                SUM(p.monto),
-                0
-            ) AS ingresos_totales,
+    $totalVentas = (int) (
+        $resumenDB['total_ventas'] ?? 0
+    );
 
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN YEAR(p.fecha_pago) = YEAR(CURDATE())
-                        AND MONTH(p.fecha_pago) = MONTH(CURDATE())
-                        THEN p.monto
-                        ELSE 0
-                    END
-                ),
-                0
-            ) AS ingresos_mes,
+    $ingresosMes = (float) (
+        $resumenDB['ingresos_mes'] ?? 0
+    );
 
-            COUNT(
-                CASE
-                    WHEN YEAR(p.fecha_pago) = YEAR(CURDATE())
-                    AND MONTH(p.fecha_pago) = MONTH(CURDATE())
-                    THEN p.id_pago
-                END
-            ) AS ventas_mes,
-
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN p.fecha_pago >= DATE_FORMAT(
-                            DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
-                            '%Y-%m-01'
-                        )
-                        AND p.fecha_pago < DATE_FORMAT(
-                            CURDATE(),
-                            '%Y-%m-01'
-                        )
-                        THEN p.monto
-                        ELSE 0
-                    END
-                ),
-                0
-            ) AS ingresos_mes_anterior
-
-        FROM pagos p
-
-        INNER JOIN cursos c
-            ON c.id_curso = p.id_curso
-
-        WHERE c.id_instructor = :idInstructor
-        AND p.estado_pago = 'Completado'
-    ";
-
-    $stmt = $db->prepare($sqlResumen);
-
-    $stmt->execute([
-        'idInstructor' => $idUsuario
-    ]);
-
-    $resumenDB = $stmt->fetch();
-
-    $ingresosTotales = (float) $resumenDB['ingresos_totales'];
-
-    $totalVentas = (int) $resumenDB['total_ventas'];
-
-    $ingresosMes = (float) $resumenDB['ingresos_mes'];
-
-    $ingresosMesAnterior = (float) $resumenDB['ingresos_mes_anterior'];
+    $ingresosMesAnterior = (float) (
+        $resumenDB['ingresos_mes_anterior'] ?? 0
+    );
 
     $ticketPromedio = $totalVentas > 0
         ? $ingresosTotales / $totalVentas
@@ -167,11 +114,10 @@ try {
     } elseif ($ingresosMes > 0) {
 
         $variacionMes = 100;
-
     }
 
     // =====================================================
-    // 3. RESUMEN PARA LA VISTA
+    // 7. RESUMEN PARA LA VISTA
     // =====================================================
 
     $datos['resumen'] = [
@@ -210,50 +156,15 @@ try {
             'icono' => '◎',
             'color' => 'orange'
         ]
-
     ];
 
     // =====================================================
-    // 4. VENTAS RECIENTES
+    // 8. VENTAS RECIENTES
     // =====================================================
 
-    $sqlVentas = "
-        SELECT
-            p.id_pago,
-            p.monto,
-            p.fecha_pago,
-            p.estado_pago,
-            p.metodo_pago,
-
-            c.id_curso,
-            c.nombre_curso,
-
-            u.id_usuario,
-            u.nombre,
-            u.apellidos
-
-        FROM pagos p
-
-        INNER JOIN cursos c
-            ON c.id_curso = p.id_curso
-
-        INNER JOIN usuarios u
-            ON u.id_usuario = p.id_estudiante
-
-        WHERE c.id_instructor = :idInstructor
-
-        ORDER BY p.fecha_pago DESC, p.id_pago DESC
-
-        LIMIT 10
-    ";
-
-    $stmt = $db->prepare($sqlVentas);
-
-    $stmt->execute([
-        'idInstructor' => $idUsuario
-    ]);
-
-    $ventasDB = $stmt->fetchAll();
+    $ventasDB = $modeloPago->obtenerVentasRecientes(
+        $idUsuario
+    );
 
     $datos['ventas'] = [];
 
@@ -287,54 +198,16 @@ try {
             'inicial' => strtoupper(
                 substr($nombreEstudiante, 0, 1)
             )
-
         ];
-
     }
 
     // =====================================================
-    // 5. CURSOS CON MÁS VENTAS
+    // 9. CURSOS CON MÁS VENTAS
     // =====================================================
 
-    $sqlRanking = "
-        SELECT
-
-            c.id_curso,
-            c.nombre_curso,
-            c.imagen_url,
-
-            COUNT(p.id_pago) AS total_ventas,
-
-            COALESCE(
-                SUM(p.monto),
-                0
-            ) AS ingresos
-
-        FROM cursos c
-
-        INNER JOIN pagos p
-            ON p.id_curso = c.id_curso
-
-        WHERE c.id_instructor = :idInstructor
-        AND p.estado_pago = 'Completado'
-
-        GROUP BY
-            c.id_curso,
-            c.nombre_curso,
-            c.imagen_url
-
-        ORDER BY total_ventas DESC, ingresos DESC
-
-        LIMIT 5
-    ";
-
-    $stmt = $db->prepare($sqlRanking);
-
-    $stmt->execute([
-        'idInstructor' => $idUsuario
-    ]);
-
-    $rankingDB = $stmt->fetchAll();
+    $rankingDB = $modeloPago->obtenerRankingCursos(
+        $idUsuario
+    );
 
     $colores = [
         'purple',
@@ -363,62 +236,16 @@ try {
             'imagen_url' => $curso['imagen_url'],
 
             'color' => $colores[$index % count($colores)]
-
         ];
-
     }
 
     // =====================================================
-    // 6. INGRESOS DE LOS ÚLTIMOS 12 MESES
+    // 10. INGRESOS DE LOS ÚLTIMOS 12 MESES
     // =====================================================
 
-    $sqlGrafica = "
-        SELECT
-
-            DATE_FORMAT(
-                p.fecha_pago,
-                '%Y-%m'
-            ) AS periodo,
-
-            COALESCE(
-                SUM(p.monto),
-                0
-            ) AS ingresos
-
-        FROM pagos p
-
-        INNER JOIN cursos c
-            ON c.id_curso = p.id_curso
-
-        WHERE c.id_instructor = :idInstructor
-
-        AND p.estado_pago = 'Completado'
-
-        AND p.fecha_pago >= DATE_FORMAT(
-            DATE_SUB(CURDATE(), INTERVAL 11 MONTH),
-            '%Y-%m-01'
-        )
-
-        AND p.fecha_pago < DATE_FORMAT(
-            DATE_ADD(CURDATE(), INTERVAL 1 MONTH),
-            '%Y-%m-01'
-        )
-
-        GROUP BY DATE_FORMAT(
-            p.fecha_pago,
-            '%Y-%m'
-        )
-
-        ORDER BY periodo ASC
-    ";
-
-    $stmt = $db->prepare($sqlGrafica);
-
-    $stmt->execute([
-        'idInstructor' => $idUsuario
-    ]);
-
-    $graficaDB = $stmt->fetchAll();
+    $graficaDB = $modeloPago->obtenerIngresosUltimos12Meses(
+        $idUsuario
+    );
 
     $ingresosPorMes = [];
 
@@ -426,7 +253,6 @@ try {
 
         $ingresosPorMes[$fila['periodo']] =
             (float) $fila['ingresos'];
-
     }
 
     $meses = [
@@ -465,13 +291,11 @@ try {
             'periodo' => $periodo,
 
             'ingresos' => $ingresosPorMes[$periodo] ?? 0
-
         ];
-
     }
 
     // =====================================================
-    // 7. CARGAR VISTA
+    // 11. CARGAR VISTA
     // =====================================================
 
     require __DIR__ . '/../View/Instructor/Ventas.php';
@@ -485,5 +309,4 @@ try {
     http_response_code(500);
 
     exit('No se pudo cargar la información de ventas.');
-
 }

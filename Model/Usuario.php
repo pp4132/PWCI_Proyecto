@@ -113,7 +113,36 @@ class Usuario
         return $usuario;
     }
     
-      public function obtenerPorId(int $idUsuario): ?array
+    public function obtenerUsuario(int $idUsuario): ?array
+    {
+        $sql = "
+            SELECT
+                u.id_usuario,
+                u.nombre,
+                u.apellidos,
+                u.email,
+                u.foto,
+                u.estatus,
+                r.nombre_rol
+            FROM usuarios u
+            INNER JOIN roles r
+                ON r.id_rol = u.id_rol
+            WHERE u.id_usuario = :id
+            LIMIT 1
+        ";
+
+        $stmt = $this->conexion->prepare($sql);
+
+        $stmt->execute([
+            'id' => $idUsuario
+        ]);
+
+        $usuario = $stmt->fetch();
+
+        return $usuario ?: null;
+    }
+
+          public function obtenerPorId(int $idUsuario): ?array
     {
         $sql = "SELECT
                     id_usuario,

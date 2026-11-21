@@ -1087,6 +1087,38 @@
 }
 
 
+/* Cursos disponibles en el chat */
+.conversation {
+    display: flex;
+    width: 100%;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    border: none;
+    cursor: pointer;
+}
+
+/* Nombre del emisor */
+.message__sender {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+/* Estado de envío */
+#chatStatus {
+    padding: 0 15px;
+    font-size: 12px;
+}
+
+/* Evitar que el botón se presione varias veces */
+.chat-input__send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+
 /* =========================================
    RESPONSIVE
 ========================================= */

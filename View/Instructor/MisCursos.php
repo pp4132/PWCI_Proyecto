@@ -413,6 +413,13 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
                                     >
                                         Ver curso
                                     </a>
+                                                                      <a
+                                        href="../Controller/ChatCursoController.php?id=<?= urlencode($curso["id"]) ?>"
+                                        class="btn btn--secondary"
+                                    >
+                                        Chat
+                                    </a>
+                                    
 
 
                                 <?php endif; ?>

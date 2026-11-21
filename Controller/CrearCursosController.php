@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
 require_once __DIR__ . '/../Model/Categoria.php';
+require_once __DIR__ . '/../Model/Usuario.php';
 
 AuthMiddleware::requiereRol([
     'Instructor'
@@ -16,29 +17,11 @@ try {
     $db = $database->conectar();
 
     $categoria=new Categoria($db);
+    $modeloUsuario=new Usuario($db);
 
     $categorias= $categoria->obtener();
 
-    $sql = "
-        SELECT
-            u.id_usuario,
-            u.nombre,
-            u.apellidos,
-            u.email,
-            u.foto,
-            u.estatus,
-            r.nombre_rol
-        FROM usuarios u
-        INNER JOIN roles r
-            ON r.id_rol = u.id_rol
-        WHERE u.id_usuario = :id
-        LIMIT 1
-    ";
-
-    $stmt = $db->prepare($sql);
-    $stmt->execute(['id' => $idUsuario]);
-
-    $usuarioDB = $stmt->fetch(PDO::FETCH_ASSOC);
+    $usuarioDB = $modeloUsuario->obtenerUsuario($idUsuario);
 
     if (
         !$usuarioDB ||

@@ -91,9 +91,7 @@ try {
     // =====================================================
 
     $sqlCurso = "
-
         SELECT
-
             c.id_curso,
             c.nombre_curso,
             c.descripcion,
@@ -510,7 +508,7 @@ try {
 
     http_response_code(500);
 
-        ErrorHandler::handle(
+    ErrorHandler::handle(
         $e,
         'Cargar cursos',
         true

@@ -1,11 +1,15 @@
 <?php
+
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
+require_once __DIR__ . '/../Model/Kardex.php';
+require_once __DIR__ . '/../Model/Usuario.php';
 
 // =====================================================
 // 1. VALIDAR ACCESO
 // =====================================================
+
 AuthMiddleware::requiereRol([
     'Estudiante'
 ]);
@@ -15,39 +19,25 @@ $rolSesion = AuthMiddleware::obtenerRol();
 
 try {
 
+    // =====================================================
+    // 2. CONECTAR BASE DE DATOS
+    // =====================================================
+
     $database = new Database();
     $db = $database->conectar();
 
     // =====================================================
-    // 2. OBTENER INFORMACIÓN DEL ESTUDIANTE
+    // 3. INSTANCIAR MODELO
     // =====================================================
 
-    $sqlUsuario = "
-        SELECT
-            u.id_usuario,
-            u.nombre,
-            u.apellidos,
-            u.email,
-            u.foto,
-            u.estatus,
-            r.nombre_rol
-        FROM usuarios u
+    $modeloKardex = new Kardex($db);
+    $modeloUsuario = new Usuario($db);
 
-        INNER JOIN roles r
-            ON r.id_rol = u.id_rol
+    // =====================================================
+    // 4. OBTENER INFORMACIÓN DEL ESTUDIANTE
+    // =====================================================
 
-        WHERE u.id_usuario = :id
-
-        LIMIT 1
-    ";
-
-    $stmtUsuario = $db->prepare($sqlUsuario);
-
-    $stmtUsuario->execute([
-        'id' => $idUsuario
-    ]);
-
-    $usuarioDB = $stmtUsuario->fetch();
+    $usuarioDB = $modeloUsuario->obtenerUsuario($idUsuario);
 
     if (
         !$usuarioDB ||
@@ -57,11 +47,10 @@ try {
         http_response_code(403);
 
         exit('La cuenta no está activa o no existe.');
-
     }
 
     // =====================================================
-    // 3. VALIDAR ROL
+    // 5. VALIDAR ROL
     // =====================================================
 
     $rolesPermitidos = [
@@ -82,164 +71,15 @@ try {
         http_response_code(403);
 
         exit('La sesión no coincide con el rol actual.');
-
     }
 
     // =====================================================
-    // 4. OBTENER HISTORIAL ACADÉMICO
+    // 6. OBTENER HISTORIAL ACADÉMICO
     // =====================================================
 
-    $sqlKardex = "
-
-        SELECT
-
-            c.id_curso AS id,
-
-            c.nombre_curso AS curso,
-
-            cat.nombre_categoria AS categoria,
-
-            CONCAT(
-                instructor.nombre,
-                ' ',
-                instructor.apellidos
-            ) AS instructor,
-
-            i.fecha_inscripcion,
-
-            i.estatus AS estado_inscripcion,
-
-            COALESCE(
-                lecciones.total_lecciones,
-                0
-            ) AS total_lecciones,
-
-            COALESCE(
-                lecciones.lecciones_completadas,
-                0
-            ) AS lecciones_completadas,
-
-            CASE
-
-                WHEN i.estatus = 'Terminada'
-                    THEN 100
-
-                WHEN COALESCE(
-                    lecciones.total_lecciones,
-                    0
-                ) = 0
-                    THEN 0
-
-                ELSE ROUND(
-                    (
-                        lecciones.lecciones_completadas /
-                        lecciones.total_lecciones
-                    ) * 100,
-                    0
-                )
-
-            END AS progreso,
-
-            CASE
-
-                WHEN i.estatus = 'Terminada'
-                    THEN 'Completado'
-
-                WHEN i.estatus = 'Cancelada'
-                    THEN 'Cancelada'
-
-                WHEN COALESCE(
-                    lecciones.total_lecciones,
-                    0
-                ) > 0
-
-                AND lecciones.lecciones_completadas >=
-                    lecciones.total_lecciones
-
-                    THEN 'Completado'
-
-                ELSE 'En progreso'
-
-            END AS estado
-
-        FROM inscripciones i
-
-        INNER JOIN cursos c
-            ON c.id_curso = i.id_curso
-
-        INNER JOIN categorias cat
-            ON cat.id_categoria = c.id_categoria
-
-        INNER JOIN usuarios instructor
-            ON instructor.id_usuario = c.id_instructor
-
-        LEFT JOIN (
-
-            SELECT
-
-                l.id_curso,
-
-                COUNT(l.id_leccion) AS total_lecciones,
-
-                SUM(
-
-                    CASE
-
-                        WHEN pl.completada = 1
-                            THEN 1
-
-                        ELSE 0
-
-                    END
-
-                ) AS lecciones_completadas
-
-            FROM lecciones l
-
-            LEFT JOIN progreso_leccion pl
-
-                ON pl.id_leccion = l.id_leccion
-
-                AND pl.id_estudiante = :id_progreso
-
-            GROUP BY l.id_curso
-
-        ) lecciones
-
-            ON lecciones.id_curso = c.id_curso
-
-        WHERE i.id_estudiante = :id_estudiante
-
-        ORDER BY
-
-            CASE
-
-                WHEN i.estatus = 'Cancelada'
-                    THEN 2
-
-                WHEN i.estatus = 'Terminada'
-                    THEN 1
-
-                ELSE 0
-
-            END ASC,
-
-            i.fecha_inscripcion DESC
-
-    ";
-
-    $stmtKardex = $db->prepare($sqlKardex);
-
-    $stmtKardex->execute([
-        'id_progreso' => $idUsuario,
-        'id_estudiante' => $idUsuario
-    ]);
-
-    $kardexDB = $stmtKardex->fetchAll();
-
-    // =====================================================
-    // 5. PREPARAR HISTORIAL PARA LA VISTA
-    // =====================================================
+    $kardexDB = $modeloKardex->obtenerCursos(
+        $idUsuario
+    );
 
     $kardex = [];
 
@@ -271,56 +111,15 @@ try {
             'completadas' => (int) $curso['lecciones_completadas']
 
         ];
-
     }
 
     // =====================================================
-    // 6. OBTENER CERTIFICADOS DEL ESTUDIANTE
+    // 7. OBTENER CERTIFICADOS
     // =====================================================
 
-    $sqlCertificados = "
-
-        SELECT
-
-            cert.id_certificado,
-
-            cert.fecha_terminacion,
-
-            c.id_curso,
-
-            c.nombre_curso AS curso,
-
-            CONCAT(
-                instructor.nombre,
-                ' ',
-                instructor.apellidos
-            ) AS instructor
-
-        FROM certificados cert
-
-        INNER JOIN cursos c
-            ON c.id_curso = cert.id_curso
-
-        INNER JOIN usuarios instructor
-            ON instructor.id_usuario = cert.id_instructor
-
-        WHERE cert.id_estudiante = :id_estudiante
-
-        ORDER BY cert.fecha_terminacion DESC
-
-    ";
-
-    $stmtCertificados = $db->prepare($sqlCertificados);
-
-    $stmtCertificados->execute([
-        'id_estudiante' => $idUsuario
-    ]);
-
-    $certificadosDB = $stmtCertificados->fetchAll();
-
-    // =====================================================
-    // 7. PREPARAR CERTIFICADOS
-    // =====================================================
+    $certificadosDB = $modeloKardex->obtenerCertificados(
+        $idUsuario
+    );
 
     $certificados = [];
 
@@ -343,11 +142,10 @@ try {
                 $certificado['id_certificado']
 
         ];
-
     }
 
     // =====================================================
-    // 8. PREPARAR INFORMACIÓN DEL USUARIO
+    // 8. PREPARAR INFORMACIÓN PARA LA VISTA
     // =====================================================
 
     $datos = [
@@ -391,5 +189,4 @@ try {
     http_response_code(500);
 
     exit('No se pudo cargar el Kardex.');
-
 }
