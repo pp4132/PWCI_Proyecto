@@ -5,6 +5,7 @@ require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
 require_once __DIR__ . '/../Model/Kardex.php';
 require_once __DIR__ . '/../Model/Usuario.php';
+require_once __DIR__ . '/../Model/ErrorHandler.php';
 
 // =====================================================
 // 1. VALIDAR ACCESO
@@ -187,6 +188,12 @@ try {
     );
 
     http_response_code(500);
+
+    ErrorHandler::handle(
+        $e,
+        'Cargar kardex',
+        true
+    );
 
     exit('No se pudo cargar el Kardex.');
 }

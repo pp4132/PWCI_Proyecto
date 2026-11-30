@@ -360,4 +360,46 @@ class UsuarioAdmin
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function datosadmin(int $idUsuario){
+        $sqlAdmin = "
+            SELECT
+                u.id_usuario,
+                u.nombre,
+                u.apellidos,
+                u.email,
+                u.foto,
+                u.estatus,
+                r.nombre_rol
+
+            FROM usuarios u
+
+            INNER JOIN roles r
+                ON r.id_rol = u.id_rol
+
+            WHERE u.id_usuario = :id
+
+            LIMIT 1
+        ";
+
+        $stmt = $this->db->prepare($sqlAdmin);
+        $stmt->execute(['id' => $idUsuario]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function reportes(int $idReporte){
+        $sqlRol = "
+            SELECT r.nombre_rol
+            FROM usuarios u
+            INNER JOIN roles r
+                ON r.id_rol = u.id_rol
+            WHERE u.id_usuario = :id
+        ";
+
+        $stmt = $this->db->prepare($sqlRol);
+        $stmt->execute(['id' => $idReporte]);
+
+        return $stmt->fetchColumn();
+    }
 }

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
 require_once __DIR__ . '/../Model/UsuarioAdmin.php';
+require_once __DIR__ . '/../Model/ErrorHandler.php';
 
 
 AuthMiddleware::requiereRol(['Administrador']);
@@ -21,30 +22,7 @@ try {
     // VALIDAR ADMINISTRADOR ACTUAL
     // =========================================
 
-    $sqlAdmin = "
-        SELECT
-            u.id_usuario,
-            u.nombre,
-            u.apellidos,
-            u.email,
-            u.foto,
-            u.estatus,
-            r.nombre_rol
-
-        FROM usuarios u
-
-        INNER JOIN roles r
-            ON r.id_rol = u.id_rol
-
-        WHERE u.id_usuario = :id
-
-        LIMIT 1
-    ";
-
-    $stmt = $db->prepare($sqlAdmin);
-    $stmt->execute(['id' => $idUsuario]);
-
-    $usuarioDB = $stmt->fetch(PDO::FETCH_ASSOC);
+    $usuarioDB= $modelo->datosadmin($idUsuario);
 
     if (
         !$usuarioDB ||
@@ -209,18 +187,7 @@ try {
 
     if ($idReporte && $idReporte > 0) {
 
-        $sqlRol = "
-            SELECT r.nombre_rol
-            FROM usuarios u
-            INNER JOIN roles r
-                ON r.id_rol = u.id_rol
-            WHERE u.id_usuario = :id
-        ";
-
-        $stmt = $db->prepare($sqlRol);
-        $stmt->execute(['id' => $idReporte]);
-
-        $rolReporte = $stmt->fetchColumn();
+        $rolReporte = $modelo->reportes($idReporte);
 
         if ($rolReporte === 'Instructor') {
 
@@ -257,6 +224,12 @@ try {
     );
 
     http_response_code(500);
+
+    ErrorHandler::handle(
+        $e,
+        'Cargar usuarios',
+        true
+    );
 
     exit('No se pudo cargar la administración de usuarios.');
 }

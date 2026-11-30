@@ -1,9 +1,9 @@
-
 <?php
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
+require_once __DIR__ . '/../Model/Usuario.php';
 
 AuthMiddleware::requiereRol([
     'Administrador'
@@ -46,18 +46,9 @@ try {
     $database = new Database();
     $db = $database->conectar();
 
-    $sql = "
-        UPDATE usuarios
-        SET estatus = 'Activo'
-        WHERE id_usuario = :id
-          AND estatus = 'Pendiente'
-    ";
+    $modeloUsuario = new Usuario($db);
 
-    $stmt = $db->prepare($sql);
-
-    $stmt->execute([
-        'id' => $idUsuario
-    ]);
+    $stmt = $modeloUsuario->modificar($idUsuario);
 
     if ($stmt->rowCount() === 0) {
         $_SESSION['mensaje_admin'] =

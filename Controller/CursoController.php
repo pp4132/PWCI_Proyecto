@@ -5,6 +5,7 @@ require_once __DIR__ . "/../config.php";
 require_once __DIR__ . "/../Middleware/AuthMiddleware.php";
 require_once __DIR__ . "/../Model/conexion.php";
 require_once __DIR__ . "/../Model/Curso.php";
+require_once __DIR__ . "/../Model/ErrorHandler.php";
 
 AuthMiddleware::requiereRol(["Instructor"]);
 

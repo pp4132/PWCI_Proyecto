@@ -448,6 +448,21 @@ class Curso
         return $stmt->fetchAll();
     }
 
+    public function bajacurso($idCurso){
+        $sql = "
+            UPDATE usuarios
+            SET estatus = 'Activo'
+            WHERE id_usuario = :id
+            AND estatus = 'Pendiente'
+        ";
+
+        $stmt = $db->prepare($sql);
+
+        return $stmt->execute([
+            'id' => $idUsuario
+        ]);
+    }
+
 
 
 }

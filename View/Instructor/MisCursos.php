@@ -400,15 +400,13 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
 
 
                                     <a
-                                        href="CreacionCurso.php?id=<?= urlencode($curso["id"]) ?>"
+                                        href="../Controller/EliminarCursoController.php?id=<?= urlencode($curso["id"]) ?>"
                                         class="btn btn--outline"
                                     >
-                                        Editar
+                                        Eliminar
                                     </a>
-
-
                                     <a
-                                        href="../Public/CursoPreambulo.php?id=<?= urlencode($curso["id"]) ?>"
+                                        href="../View/Public/CursoPreambulo.php?id=<?= urlencode($curso["id"]) ?>"
                                         class="btn btn--secondary"
                                     >
                                         Ver curso

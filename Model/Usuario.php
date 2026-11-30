@@ -142,7 +142,7 @@ class Usuario
         return $usuario ?: null;
     }
 
-          public function obtenerPorId(int $idUsuario): ?array
+    public function obtenerPorId(int $idUsuario): ?array
     {
         $sql = "SELECT
                     id_usuario,
@@ -165,4 +165,21 @@ class Usuario
 
         return $usuario ?: null;
     }
+
+    public function modificar(int $idUsuario){
+        $sql = "
+            UPDATE usuarios
+            SET estatus = 'Activo'
+            WHERE id_usuario = :id
+            AND estatus = 'Pendiente'
+        ";
+
+        $stmt = $db->prepare($sql);
+
+        return $stmt->execute([
+            'id' => $idUsuario
+        ]);
+    }
+
+
 }

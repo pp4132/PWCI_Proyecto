@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../Model/conexion.php';
 require_once __DIR__ . '/../Model/Categoria.php';
 require_once __DIR__ . '/../Model/Usuario.php';
+require_once __DIR__ . '/../Model/ErrorHandler.php';
 
 AuthMiddleware::requiereRol([
     'Instructor'
@@ -67,7 +68,7 @@ try {
 
     ErrorHandler::handle(
         $e,
-        'CREAR CURSO',
+        'Crear curso',
         true
     );
     exit('No se pudo cargar para crear los cursos.');
