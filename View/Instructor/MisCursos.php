@@ -24,7 +24,8 @@ $totalCursos = $estadisticas['total_cursos'] ?? 0;
 
 $cursosPublicados = $estadisticas['publicados'] ?? 0;
 
-$cursosBorrador = $estadisticas['borradores'] ?? 0;
+//$cursosBorrador = $estadisticas['borradores'] ?? 0;
+$cursosInactivos = $estadisticas['inactivos'] ?? 0;
 
 $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
 
@@ -118,6 +119,18 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
             </div>
         </header>
 
+        <?php if (($_GET['baja'] ?? '') === 'ok'): ?>
+            <div class="alert alert-success">
+                El curso se dio de baja correctamente.
+                La información permanece guardada.
+            </div>
+        <?php elseif (($_GET['baja'] ?? '') === 'error'): ?>
+            <div class="alert alert-error">
+                No se pudo dar de baja el curso.
+                Comprueba que el curso exista y te pertenezca.
+            </div>
+        <?php endif; ?>
+
         <!-- =====================================================
              CONTENIDO
         ====================================================== -->
@@ -189,14 +202,10 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
                     <div class="course-summary__icon orange">
                         ◷
                     </div>
-                    <div>
-                        <span>
-                            Borradores
-                        </span>
 
-                        <strong>
-                            <?= $cursosBorrador ?>
-                        </strong>
+                    <div>
+                        <span>Inactivos</span>
+                        <strong><?= (int)$cursosInactivos ?></strong>
                     </div>
                 </div>
 
@@ -239,11 +248,8 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
                     </button>
 
 
-                    <button
-                        type="button"
-                        class="course-filter"
-                    >
-                        Borradores
+                    <button type="button" class="course-filter">
+                        Inactivos
                     </button>
 
                 </div>
@@ -382,46 +388,60 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
                             <!-- ACCIONES -->
                             <div class="instructor-course__actions">
 
+                                <?php if ($curso['estado'] === 'Publicado'): ?>
 
-                                <?php if (
-                                    $curso["estado"] === "Borrador"
-                                ): ?>
-
-
-                                    <a
-                                        href="CreacionCurso.php?id=<?= urlencode($curso["id"]) ?>"
-                                        class="btn btn--primary"
+                                    <form
+                                        action="<?= htmlspecialchars(
+                                            url('Controller/EliminarCursoController.php'),
+                                            ENT_QUOTES,
+                                            'UTF-8'
+                                        ) ?>"
+                                        method="POST"
+                                        onsubmit="return confirm('¿Estás seguro de que deseas dar de baja este curso? Ya no estará disponible para nuevos estudiantes.');"
                                     >
-                                        Continuar edición
-                                    </a>
 
+                                        <input
+                                            type="hidden"
+                                            name="id_curso"
+                                            value="<?= (int)$curso['id'] ?>"
+                                        >
 
-                                <?php else: ?>
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="<?= htmlspecialchars($csrfBajaCurso, ENT_QUOTES, 'UTF-8') ?>"
+                                        >
 
+                                        <button
+                                            type="submit"
+                                            class="btn btn--outline"
+                                        >
+                                            Dar de baja
+                                        </button>
+
+                                    </form>
 
                                     <a
-                                        href="../Controller/EliminarCursoController.php?id=<?= urlencode($curso["id"]) ?>"
-                                        class="btn btn--outline"
-                                    >
-                                        Eliminar
-                                    </a>
-                                    <a
-                                        href="../View/Public/CursoPreambulo.php?id=<?= urlencode($curso["id"]) ?>"
+                                        href="../View/Public/CursoPreambulo.php?id=<?= urlencode($curso['id']) ?>"
                                         class="btn btn--secondary"
                                     >
                                         Ver curso
                                     </a>
-                                                                      <a
-                                        href="../Controller/ChatCursoController.php?id=<?= urlencode($curso["id"]) ?>"
+
+                                    <a
+                                        href="../Controller/ChatCursoController.php?id=<?= urlencode($curso['id']) ?>"
                                         class="btn btn--secondary"
                                     >
                                         Chat
                                     </a>
-                                    
 
+                                <?php else: ?>
+
+                                    <span class="course-inactive-message">
+                                        Este curso está inactivo.
+                                    </span>
 
                                 <?php endif; ?>
-
 
                                 <button
                                     type="button"
@@ -431,8 +451,8 @@ $totalEstudiantes = $estadisticas['estudiantes'] ?? 0;
                                     ⋮
                                 </button>
 
-
                             </div>
+
                         </article>
                     <?php endforeach; ?>
 

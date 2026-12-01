@@ -16,6 +16,16 @@ AuthMiddleware::requiereRol([
 $idUsuario = AuthMiddleware::obtenerUsuarioId();
 $rolSesion = AuthMiddleware::obtenerRol();
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (empty($_SESSION['csrf_baja_curso'])) {
+    $_SESSION['csrf_baja_curso'] = bin2hex(random_bytes(32));
+}
+
+$csrfBajaCurso = $_SESSION['csrf_baja_curso'];
+
 try {
 
     $database = new Database();
@@ -234,9 +244,9 @@ try {
 
             'precio' => (float) $curso['precio'],
 
-            'estado' => $publicado
+            'estado' => (int)$curso['estatus'] === 1
                 ? 'Publicado'
-                : 'Borrador',
+                : 'Inactivo',
 
             'imagen_url' => $curso['imagen_url'],
 
@@ -262,7 +272,7 @@ try {
 
     $cursosPublicados = 0;
 
-    $cursosBorrador = 0;
+    $cursosInactivos = 0;
 
     $totalEstudiantes = 0;
 
@@ -276,7 +286,7 @@ try {
 
         } else {
 
-            $cursosBorrador++;
+            $cursosInactivos++;
 
         }
 
@@ -314,7 +324,7 @@ try {
 
             'publicados' => $cursosPublicados,
 
-            'borradores' => $cursosBorrador,
+            'inactivos' => $cursosInactivos,
 
             'estudiantes' => $totalEstudiantes
 

@@ -466,21 +466,28 @@ class Curso
         return $stmt->fetchAll();
     }
 
-    public function bajacurso($idCurso){
+    public function darBajaCurso(
+        int $idCurso,
+        int $idInstructor
+    ): bool {
+
         $sql = "
-            UPDATE usuarios
-            SET estatus = 'Activo'
-            WHERE id_usuario = :id
-            AND estatus = 'Pendiente'
+            UPDATE cursos
+            SET estatus = 0
+            WHERE id_curso = :curso
+            AND id_instructor = :instructor
+            AND estatus = 1
         ";
 
-        $stmt = $db->prepare($sql);
+        $stmt = $this->conexion->prepare($sql);
 
-        return $stmt->execute([
-            'id' => $idUsuario
+        $stmt->execute([
+            'curso' => $idCurso,
+            'instructor' => $idInstructor
         ]);
-    }
 
+        return $stmt->rowCount() > 0;
+    }
 
 
 }
