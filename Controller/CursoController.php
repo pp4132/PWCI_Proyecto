@@ -431,6 +431,12 @@ try {
         }
     }
 
+    // Eliminar el video si hubo errores de validación
+    if (!empty($errores) && $videoGuardado && is_file($videoGuardado)) {
+        unlink($videoGuardado);
+        $videoGuardado = null;
+    }
+
     // ======================================
     // DATOS DEL USUARIO
     // ======================================

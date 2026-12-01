@@ -115,7 +115,7 @@ class Curso
 
             $idCurso = (int) $this->conexion->lastInsertId();
 
-            // 2. Guardar video de presentación en multimedia
+            // 2. Guardar video de presentación
             if (!empty($datos['video'])) {
 
                 $stmtVideo = $this->conexion->prepare("
@@ -141,37 +141,53 @@ class Curso
             // 3. Preparar consultas
             $stmtModulo = $this->conexion->prepare("
                 INSERT INTO modulos (
-                    id_curso, titulo, orden
+                    id_curso,
+                    titulo,
+                    orden
                 ) VALUES (
-                    :curso, :titulo, :orden
+                    :curso,
+                    :titulo,
+                    :orden
                 )
             ");
 
             $stmtLeccion = $this->conexion->prepare("
                 INSERT INTO lecciones (
-                    id_curso, id_modulo, titulo, orden
+                    id_curso,
+                    id_modulo,
+                    titulo,
+                    orden
                 ) VALUES (
-                    :curso, :modulo, :titulo, :orden
+                    :curso,
+                    :modulo,
+                    :titulo,
+                    :orden
                 )
             ");
 
             $stmtPregunta = $this->conexion->prepare("
                 INSERT INTO preguntas (
-                    id_leccion, pregunta
+                    id_leccion,
+                    pregunta
                 ) VALUES (
-                    :leccion, :pregunta
+                    :leccion,
+                    :pregunta
                 )
             ");
 
             $stmtRespuesta = $this->conexion->prepare("
                 INSERT INTO respuestas (
-                    id_pregunta, respuesta, es_correcta
+                    id_pregunta,
+                    respuesta,
+                    es_correcta
                 ) VALUES (
-                    :pregunta, :respuesta, :correcta
+                    :pregunta,
+                    :respuesta,
+                    :correcta
                 )
             ");
 
-            // 4. Guardar módulos, lecciones y evaluaciones
+            // 4. Registrar módulos y lecciones
             foreach ($datos['modulos'] as $indiceModulo => $modulo) {
 
                 $stmtModulo->execute([
@@ -193,6 +209,7 @@ class Curso
 
                     $idLeccion = (int) $this->conexion->lastInsertId();
 
+                    // 5. Registrar preguntas
                     foreach ($leccion['preguntas'] as $pregunta) {
 
                         $stmtPregunta->execute([
@@ -202,6 +219,7 @@ class Curso
 
                         $idPregunta = (int) $this->conexion->lastInsertId();
 
+                        // 6. Registrar respuestas
                         foreach ($pregunta['respuestas'] as $indice => $respuesta) {
 
                             $stmtRespuesta->execute([
@@ -216,6 +234,7 @@ class Curso
                 }
             }
 
+            // 7. Confirmar transacción
             $this->conexion->commit();
 
             return $idCurso;
@@ -229,7 +248,6 @@ class Curso
             throw $e;
         }
     }
-
 
 
     public function obtenerDestacados(int $limite = 4): array {
