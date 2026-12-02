@@ -490,4 +490,256 @@ class Curso
     }
 
 
+
+    // ==========================================
+    // BUSCAR CURSOS CON FILTROS
+    // ==========================================
+    public function buscarCursos(array $filtros): array
+    {
+        $sql = "
+            SELECT
+                c.id_curso AS id,
+                c.nombre_curso AS titulo,
+                c.descripcion,
+                c.precio_curso AS precio,
+                c.promedio_general AS rating,
+                c.imagen_url,
+                c.nivel,
+
+                cat.id_categoria,
+                cat.nombre_categoria AS categoria,
+
+                CONCAT(
+                    u.nombre,
+                    ' ',
+                    u.apellidos
+                ) AS instructor,
+
+                (
+                    SELECT COUNT(*)
+                    FROM inscripciones i
+                    WHERE i.id_curso = c.id_curso
+                    AND i.estatus IN ('Activa', 'Terminada')
+                ) AS estudiantes,
+
+                (
+                    SELECT COUNT(*)
+                    FROM lecciones l
+                    WHERE l.id_curso = c.id_curso
+                ) AS total_lecciones
+
+            FROM cursos c
+
+            INNER JOIN categorias cat
+                ON cat.id_categoria = c.id_categoria
+
+            INNER JOIN usuarios u
+                ON u.id_usuario = c.id_instructor
+
+            WHERE c.estatus = 1
+            AND u.estatus = 'Activo'
+        ";
+
+        $parametros = [];
+
+        // ======================================
+        // BÚSQUEDA POR TEXTO
+        // ======================================
+
+        $busqueda = trim($filtros['q'] ?? '');
+
+        if ($busqueda !== '') {
+
+            $sql .= "
+                AND (
+                    c.nombre_curso LIKE :busqueda_titulo
+                    OR c.descripcion LIKE :busqueda_descripcion
+                    OR cat.nombre_categoria LIKE :busqueda_categoria
+                    OR u.nombre LIKE :busqueda_nombre
+                    OR u.apellidos LIKE :busqueda_apellidos
+                    OR CONCAT(u.nombre, ' ', u.apellidos)
+                        LIKE :busqueda_instructor
+                )
+            ";
+
+            $valorBusqueda = "%{$busqueda}%";
+
+            $parametros['busqueda_titulo'] = $valorBusqueda;
+            $parametros['busqueda_descripcion'] = $valorBusqueda;
+            $parametros['busqueda_categoria'] = $valorBusqueda;
+            $parametros['busqueda_nombre'] = $valorBusqueda;
+            $parametros['busqueda_apellidos'] = $valorBusqueda;
+            $parametros['busqueda_instructor'] = $valorBusqueda;
+        }
+
+        // ======================================
+        // FILTRO POR CATEGORÍA
+        // ======================================
+
+        $categoria = trim($filtros['categoria'] ?? '');
+
+        if ($categoria !== '') {
+
+            $sql .= "
+                AND cat.nombre_categoria = :categoria
+            ";
+
+            $parametros['categoria'] = $categoria;
+        }
+
+        // ======================================
+        // FILTRO POR NIVEL
+        // ======================================
+
+        $niveles = $filtros['nivel'] ?? [];
+
+        if (!is_array($niveles)) {
+            $niveles = [];
+        }
+
+        $nivelesPermitidos = [
+            'Principiante',
+            'Intermedio',
+            'Avanzado'
+        ];
+
+        $niveles = array_values(
+            array_intersect(
+                $niveles,
+                $nivelesPermitidos
+            )
+        );
+
+        if (!empty($niveles)) {
+
+            $marcadores = [];
+
+            foreach ($niveles as $indice => $nivel) {
+
+                $nombreParametro = "nivel_" . $indice;
+
+                $marcadores[] = ":" . $nombreParametro;
+
+                $parametros[$nombreParametro] = $nivel;
+            }
+
+            $sql .= "
+                AND c.nivel IN (
+                    " . implode(', ', $marcadores) . "
+                )
+            ";
+        }
+
+        // ======================================
+        // FILTRO POR PRECIO
+        // ======================================
+
+        $precios = $filtros['precio'] ?? [];
+
+        if (!is_array($precios)) {
+            $precios = [];
+        }
+
+        $preciosPermitidos = ['gratis', 'pago'];
+
+        $precios = array_values(
+            array_intersect(
+                $precios,
+                $preciosPermitidos
+            )
+        );
+
+        if (count($precios) === 1) {
+
+            if ($precios[0] === 'gratis') {
+
+                $sql .= " AND c.precio_curso = 0";
+
+            } else {
+
+                $sql .= " AND c.precio_curso > 0";
+
+            }
+        }
+
+        // ======================================
+        // ORDENAMIENTO
+        // ======================================
+
+        $orden = $filtros['orden'] ?? 'relevancia';
+
+        switch ($orden) {
+
+            case 'rating':
+
+                $sql .= "
+                    ORDER BY
+                        c.promedio_general DESC,
+                        c.id_curso DESC
+                ";
+
+                break;
+
+            case 'precio-menor':
+
+                $sql .= "
+                    ORDER BY
+                        c.precio_curso ASC,
+                        c.id_curso DESC
+                ";
+
+                break;
+
+            case 'precio-mayor':
+
+                $sql .= "
+                    ORDER BY
+                        c.precio_curso DESC,
+                        c.id_curso DESC
+                ";
+
+                break;
+
+            case 'relevancia':
+
+            default:
+
+                if ($busqueda !== '') {
+
+                    $sql .= "
+                        ORDER BY
+                            CASE
+                                WHEN c.nombre_curso = :busqueda_exacta
+                                    THEN 1
+
+                                WHEN c.nombre_curso LIKE :busqueda_inicio
+                                    THEN 2
+
+                                ELSE 3
+                            END ASC,
+
+                            c.promedio_general DESC,
+                            c.id_curso DESC
+                    ";
+
+                    $parametros['busqueda_exacta'] = $busqueda;
+                    $parametros['busqueda_inicio'] = $busqueda . '%';
+
+                } else {
+
+                    $sql .= "
+                        ORDER BY
+                            c.id_curso DESC
+                    ";
+                }
+
+                break;
+        }
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute($parametros);
+
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
