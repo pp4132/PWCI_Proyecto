@@ -537,97 +537,67 @@ $cursosEnProgreso = $totalCursos - $cursosCompletados;
                                     <?= htmlspecialchars(
                                         $curso["instructor"]
                                     ) ?>
-
                                 </strong>
-
                             </p>
 
-
-
                             <!-- PROGRESO -->
-
                             <div class="course-card__progress">
-
-
                                 <div
                                     class="
                                         course-progress__header
                                     "
                                 >
-
                                     <span>
                                         Progreso
                                     </span>
-
 
                                     <strong>
 
                                         <?= $progreso ?>%
 
                                     </strong>
-
                                 </div>
 
-
                                 <div class="progress-bar">
-
                                     <span
                                         style="
                                             width:
                                             <?= $progreso ?>%;
                                         "
                                     ></span>
-
                                 </div>
 
-
                                 <small>
-
                                     <?= htmlspecialchars(
                                         $curso["completadas"] ?? 0
                                     ) ?>
-
                                     de
-
                                     <?= htmlspecialchars(
                                         $curso["lecciones"] ?? 0
                                     ) ?>
-
                                     lecciones completadas
-
                                 </small>
-
-
                             </div>
 
-
-
                             <!-- ACCIÓN -->
-                            <a
-                                href="<?= htmlspecialchars(
-                                    url('Controller/AprenderCursoController.php?id=' . $curso['id']),
-                                    ENT_QUOTES,
-                                    'UTF-8'
-                                ) ?>"
+                            <a href="<?= htmlspecialchars(url('Controller/AprenderCursoController.php?id=' . $curso['id']), ENT_QUOTES, 'UTF-8') ?>"
                                 class="btn <?= $completado
                                     ? 'btn--outline'
-                                    : 'btn--primary' ?> course-card__button"
-                            >
+                                    : 'btn--primary' ?> course-card__button">
                                 <?= $completado
                                     ? 'Ver curso'
                                     : 'Continuar aprendiendo' ?>
                             </a>
 
-
+                            <?php if (!$completado): ?>
+                                <a href="../Controller/ChatCursoController.php?id=<?= urlencode($curso['id']) ?>"
+                                    class="btn btn--secondary">
+                                    Chat
+                                </a>
+                            <?php endif; ?>
                         </div>
-
-
                     </article>
-
-
                 <?php endforeach; ?>
-
-
             </section>
 
 
