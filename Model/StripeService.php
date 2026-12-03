@@ -106,7 +106,7 @@ class StripeService
 
             'success_url' =>
                 $this->baseUrl
-                . '/View/Estudiante/Cursos.php?pago=procesando'
+                . '/Controller/CursosController.php?pago=procesando'
                 . '&session_id={CHECKOUT_SESSION_ID}',
 
             'cancel_url' =>

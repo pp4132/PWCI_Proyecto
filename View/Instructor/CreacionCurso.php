@@ -464,6 +464,19 @@
                                                     </button>
 
                                                 </div>
+                                                    <br>
+                                                    <div class="lesson-video-field">
+                                                        <label>Video de la lección</label>
+
+                                                        <input
+                                                            type="file"
+                                                            class="lesson-video-file"
+                                                            accept="video/mp4,video/webm"
+                                                        >
+
+                                                        <small>Selecciona un video MP4 o WebM.</small>
+                                                    </div>
+
 
                                                 <div class="quiz-builder">
 

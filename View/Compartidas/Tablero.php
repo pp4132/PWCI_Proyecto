@@ -268,7 +268,6 @@ $inicial = mb_strtoupper(
                             Ver todos
                         </a>
 
-
                     </div>
 
 
@@ -395,14 +394,10 @@ $inicial = mb_strtoupper(
                                         student-course__action
                                     "
                                 >
-
-                                    <a
-                                        href="../Estudiante/Curso.php?id=<?= urlencode($curso["id"]) ?>"
-                                        class="btn btn--primary"
-                                    >
+                                    <a href="<?= htmlspecialchars(url('Controller/AprenderCursoController.php?id=' . $curso['id']), ENT_QUOTES, 'UTF-8') ?>"
+                                        class="btn btn--primary">
                                         Continuar
                                     </a>
-
                                 </div>
 
 

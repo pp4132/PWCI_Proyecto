@@ -311,9 +311,7 @@ function safeMediaURL(value) {
             url.protocol !== 'http:' &&
             url.protocol !== 'https:'
         ) {
-
             return null;
-
         }
 
         return url.href;
@@ -326,6 +324,92 @@ function safeMediaURL(value) {
 
 }
 
+/* =====================================================
+   IDENTIFICAR VIDEOS DE YOUTUBE Y VIMEO
+===================================================== */
+
+function getEmbedURL(value) {
+
+    try {
+
+        const url = new URL(value);
+
+        const host = url.hostname.toLowerCase();
+
+        // YOUTUBE
+
+        if (
+            host === 'youtube.com' ||
+            host === 'www.youtube.com' ||
+            host === 'm.youtube.com' ||
+            host === 'youtu.be' ||
+            host === 'www.youtube-nocookie.com'
+        ) {
+
+            let videoId = '';
+
+            if (host.includes('youtu.be')) {
+
+                videoId = url.pathname.split('/')[1] || '';
+
+            } else {
+
+                videoId =
+                    url.searchParams.get('v') ||
+                    url.pathname.match(
+                        /\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]+)/
+                    )?.[1] ||
+                    '';
+
+            }
+
+            if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+                return null;
+            }
+
+            return {
+                platform: 'youtube',
+                url: `https://www.youtube-nocookie.com/embed/${videoId}`
+            };
+
+        }
+
+        // VIMEO
+
+        if (
+            host === 'vimeo.com' ||
+            host === 'www.vimeo.com' ||
+            host === 'player.vimeo.com'
+        ) {
+
+            const videoId = url.pathname.match(
+                /\/(?:video\/)?(\d+)/
+            )?.[1];
+
+            if (!videoId) {
+                return null;
+            }
+
+            return {
+                platform: 'vimeo',
+                url: `https://player.vimeo.com/video/${videoId}`
+            };
+
+        }
+
+        return null;
+
+    } catch {
+
+        return null;
+
+    }
+
+}
+
+/* =====================================================
+   8. MOSTRAR MATERIAL
+===================================================== */
 /* =====================================================
    8. MOSTRAR MATERIAL
 ===================================================== */
@@ -358,11 +442,14 @@ function renderMaterial() {
         updateLessonControls();
 
         return;
+
     }
 
     const material = materials[currentMaterialIndex];
 
     const url = safeMediaURL(material.url);
+
+    const type = (material.tipo || '').toLowerCase();
 
     materialCounter.textContent =
         `Material ${currentMaterialIndex + 1} de ${materials.length}`;
@@ -379,52 +466,154 @@ function renderMaterial() {
 
     } else {
 
-        const type = (material.tipo || '').toLowerCase();
-
-        if (
+        const isVideo =
             type.includes('video') ||
-            /\.(mp4|webm|ogg)(\?.*)?$/i.test(url)
-        ) {
+            /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
 
-            const video = createElement('video', 'lesson-video');
-
-            video.controls = true;
-            video.preload = 'metadata';
-
-            const source = createElement('source');
-
-            source.src = url;
-
-            video.appendChild(source);
-
-            video.appendChild(
-                createElement(
-                    'p',
-                    '',
-                    'Tu navegador no puede reproducir este video.'
-                )
-            );
-
-            materialView.appendChild(video);
-
-        } else if (
+        const isImage =
             type.includes('imagen') ||
             type.includes('image') ||
-            /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)
-        ) {
+            /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url);
 
-            const img = createElement('img', 'lesson-image');
+        const isPDF =
+            type.includes('pdf') ||
+            /\.pdf(\?.*)?$/i.test(url);
+
+        // =============================================
+        // VIDEO
+        // =============================================
+
+        if (isVideo) {
+
+            const embed = getEmbedURL(url);
+
+            if (embed) {
+
+                // YOUTUBE O VIMEO
+
+                const iframe = createElement(
+                    'iframe',
+                    'lesson-video'
+                );
+
+                iframe.src = embed.url;
+
+                iframe.title = `Video: ${lesson.titulo}`;
+
+                iframe.allow =
+                    'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+
+                iframe.allowFullscreen = true;
+
+                iframe.loading = 'lazy';
+
+                iframe.referrerPolicy =
+                    'strict-origin-when-cross-origin';
+
+                iframe.addEventListener('load', () => {
+
+                    viewedMaterials.add(
+                        `${lesson.id}-${currentMaterialIndex}`
+                    );
+
+                    updateLessonControls();
+
+                }, { once: true });
+
+                materialView.appendChild(iframe);
+
+            } else {
+
+                // VIDEO MP4, WEBM U OGG
+
+                const video = createElement(
+                    'video',
+                    'lesson-video'
+                );
+
+                video.controls = true;
+
+                video.preload = 'metadata';
+
+                video.playsInline = true;
+
+                const source = createElement('source');
+
+                source.src = url;
+
+                if (/\.mp4(\?.*)?$/i.test(url)) {
+                    source.type = 'video/mp4';
+                } else if (/\.webm(\?.*)?$/i.test(url)) {
+                    source.type = 'video/webm';
+                } else if (/\.ogg(\?.*)?$/i.test(url)) {
+                    source.type = 'video/ogg';
+                }
+
+                video.appendChild(source);
+
+                video.appendChild(
+                    createElement(
+                        'p',
+                        '',
+                        'Tu navegador no puede reproducir este video.'
+                    )
+                );
+
+                // Marcar como revisado cuando comienza
+                // la reproducción.
+
+                video.addEventListener('play', () => {
+
+                    viewedMaterials.add(
+                        `${lesson.id}-${currentMaterialIndex}`
+                    );
+
+                    updateLessonControls();
+
+                }, { once: true });
+
+                materialView.appendChild(video);
+
+            }
+
+        }
+
+        // =============================================
+        // IMÁGENES
+        // =============================================
+
+        else if (isImage) {
+
+            const img = createElement(
+                'img',
+                'lesson-image'
+            );
 
             img.src = url;
+
             img.alt = lesson.titulo;
+
             img.loading = 'lazy';
+
+            img.addEventListener('load', () => {
+
+                viewedMaterials.add(
+                    `${lesson.id}-${currentMaterialIndex}`
+                );
+
+                updateLessonControls();
+
+            }, { once: true });
 
             materialView.appendChild(img);
 
-        } else if (
-            type.includes('pdf') ||
-            /\.pdf(\?.*)?$/i.test(url)
-        ) {
+        }
+
+        // =============================================
+        // DOCUMENTOS PDF
+        // =============================================
+
+        else if (isPDF) {
 
             const link = createElement(
                 'a',
@@ -433,12 +622,30 @@ function renderMaterial() {
             );
 
             link.href = url;
+
             link.target = '_blank';
+
             link.rel = 'noopener noreferrer';
+
+            link.addEventListener('click', () => {
+
+                viewedMaterials.add(
+                    `${lesson.id}-${currentMaterialIndex}`
+                );
+
+                updateLessonControls();
+
+            });
 
             materialView.appendChild(link);
 
-        } else {
+        }
+
+        // =============================================
+        // OTROS MATERIALES
+        // =============================================
+
+        else {
 
             const link = createElement(
                 'a',
@@ -447,8 +654,20 @@ function renderMaterial() {
             );
 
             link.href = url;
+
             link.target = '_blank';
+
             link.rel = 'noopener noreferrer';
+
+            link.addEventListener('click', () => {
+
+                viewedMaterials.add(
+                    `${lesson.id}-${currentMaterialIndex}`
+                );
+
+                updateLessonControls();
+
+            });
 
             materialView.appendChild(link);
 
@@ -456,12 +675,8 @@ function renderMaterial() {
 
     }
 
-    // Registrar que el material fue abierto.
-    viewedMaterials.add(
-        `${lesson.id}-${currentMaterialIndex}`
-    );
-
-    previousButton.disabled = currentMaterialIndex === 0;
+    previousButton.disabled =
+        currentMaterialIndex === 0;
 
     nextButton.disabled =
         currentMaterialIndex === materials.length - 1;
@@ -697,6 +912,8 @@ finishButton.addEventListener('click', () => {
 
     }
 
+    sectionView.hidden = true;
+
     window.loadLessonEvaluation(lesson.id);
 
 });
@@ -704,9 +921,11 @@ finishButton.addEventListener('click', () => {
 /* =====================================================
    13. EVALUACIÓN
 ===================================================== */
-
 backToMaterial.addEventListener('click', () => {
 
+    const quizView = document.querySelector('#quiz-view');
+
+    quizView.hidden = true;
 
     sectionView.hidden = false;
 

@@ -242,7 +242,7 @@ $inicial = strtoupper(
                         </p>
 
                         <a
-                            href="<?= url('View/Estudiante/Cursos.php') ?>"
+                            href="<?= url('Controller/CursosController.php') ?>"
                             class="btn btn--primary">
 
                             Ir a mis cursos

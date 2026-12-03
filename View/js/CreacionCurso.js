@@ -39,6 +39,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         `modulos[${i}][lecciones][${j}][titulo]`;
                 }
 
+                const videoArchivo = leccion.querySelector(".lesson-video-file");
+
+                if (videoArchivo) {
+                    videoArchivo.name =
+                        `modulos[${i}][lecciones][${j}][video_archivo]`;
+                }
+
                 leccion.querySelectorAll(".question-item").forEach((pregunta, k) => {
 
                     const textarea = pregunta.querySelector("textarea");
@@ -196,6 +203,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <button type="button" class="lesson__menu remove-lesson">×</button>
 
+            </div>
+
+            <div class="lesson-video-field">
+                <label>Video de la lección</label>
+
+                <input
+                    type="file"
+                    class="lesson-video-file"
+                    accept="video/mp4,video/webm"
+                >
+
+                <small>Selecciona un video MP4 o WebM.</small>
             </div>
 
             <div class="quiz-builder">

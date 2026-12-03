@@ -460,6 +460,13 @@ $jsonCurso = json_encode(
                         Volver a la lección
                     </button>
 
+                    <a
+                        href="<?= htmlspecialchars(url('Controller/TableroController.php'), ENT_QUOTES, 'UTF-8') ?>"
+                        class="btn btn--primary"
+                    >
+                        Volver al tablero
+                    </a>
+
                 </section>
 
 

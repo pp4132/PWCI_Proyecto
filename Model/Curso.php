@@ -164,6 +164,21 @@ class Curso
                     :orden
                 )
             ");
+            
+            $stmtMultimedia = $this->conexion->prepare("
+                INSERT INTO multimedia (
+                    id_curso,
+                    id_leccion,
+                    link_multimedia,
+                    tipo
+                )
+                VALUES (
+                    :curso,
+                    :leccion,
+                    :url,
+                    'video'
+                )
+            ");
 
             $stmtPregunta = $this->conexion->prepare("
                 INSERT INTO preguntas (
@@ -208,6 +223,16 @@ class Curso
                     ]);
 
                     $idLeccion = (int) $this->conexion->lastInsertId();
+
+                    // Guardar video asociado a la lección
+                    if (!empty($leccion['video'])) {
+
+                        $stmtMultimedia->execute([
+                            'curso' => $idCurso,
+                            'leccion' => $idLeccion,
+                            'url' => $leccion['video']
+                        ]);
+                    }
 
                     // 5. Registrar preguntas
                     foreach ($leccion['preguntas'] as $pregunta) {

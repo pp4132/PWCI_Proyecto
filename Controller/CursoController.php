@@ -28,6 +28,7 @@ $valores = [
 ];
 
 $videoGuardado = null;
+$videosLeccionesGuardados = [];
 
 try {
 
@@ -152,7 +153,7 @@ try {
 
         } else {
 
-            foreach ($valores['modulos'] as $modulo) {
+            foreach ($valores['modulos'] as $i => $modulo) { 
 
                 if (!is_array($modulo)) {
                     $errores[] = "La estructura del módulo no es válida.";
@@ -182,7 +183,7 @@ try {
 
                 $leccionesLimpias = [];
 
-                foreach ($leccionesRecibidas as $leccion) {
+                foreach ($leccionesRecibidas as $j => $leccion) {
 
                     if (!is_array($leccion)) {
                         $errores[] = "La estructura de una lección no es válida.";
@@ -199,6 +200,119 @@ try {
                     ) {
                         $errores[] = "Todas las lecciones deben tener un título válido.";
                         break 2;
+                    }
+
+                    // ======================================
+                    // VIDEO DE LA LECCIÓN
+                    // ======================================
+
+                    // URL de video, si el instructor eligió un enlace
+                    $videoLeccion = trim($leccion['video'] ?? '');
+
+                    // Validar URL cuando se utiliza un enlace
+                    if ($videoLeccion !== '') {
+
+                        $urlValida = filter_var($videoLeccion, FILTER_VALIDATE_URL);
+                        $esquema = strtolower(parse_url($videoLeccion, PHP_URL_SCHEME) ?? '');
+
+                        if (!$urlValida || !in_array($esquema, ['http', 'https'], true)) {
+                            $errores[] = "Una lección contiene una URL de video inválida.";
+                            break 2;
+                        }
+                    }
+
+                    // Archivos enviados por el formulario
+                    $archivosModulos = $_FILES['modulos'] ?? [];
+
+                    $errorArchivo = $archivosModulos['error'][$i]['lecciones'][$j]['video_archivo']
+                        ?? UPLOAD_ERR_NO_FILE;
+
+                    // Comprobar si se seleccionó un archivo local
+                    if ($errorArchivo !== UPLOAD_ERR_NO_FILE) {
+
+                        if ($errorArchivo !== UPLOAD_ERR_OK) {
+                            $errores[] = "Ocurrió un error al subir el video de una lección.";
+                            break 2;
+                        }
+
+                        $tmp = $archivosModulos['tmp_name'][$i]['lecciones'][$j]['video_archivo'] ?? '';
+
+                        $tamano = $archivosModulos['size'][$i]['lecciones'][$j]['video_archivo'] ?? 0;
+
+                        $nombreOriginal = $archivosModulos['name'][$i]['lecciones'][$j]['video_archivo'] ?? '';
+
+                        // No permitir URL y archivo al mismo tiempo
+                        if ($videoLeccion !== '') {
+                            $errores[] = "Selecciona un video local o una URL, pero no ambos.";
+                            break 2;
+                        }
+
+                        // Comprobar que realmente sea un archivo subido
+                        if ($tmp === '' || !is_uploaded_file($tmp)) {
+                            $errores[] = "El archivo de video recibido no es válido.";
+                            break 2;
+                        }
+
+                        // Límite de 100 MB
+                        if ($tamano <= 0 || $tamano > 100 * 1024 * 1024) {
+                            $errores[] = "El video de una lección debe pesar como máximo 100 MB.";
+                            break 2;
+                        }
+
+                        // Validar MIME real
+                        $finfo = new finfo(FILEINFO_MIME_TYPE);
+                        $mime = $finfo->file($tmp);
+
+                        $tiposPermitidos = [
+                            'video/mp4' => 'mp4',
+                            'video/webm' => 'webm'
+                        ];
+
+                        if (!isset($tiposPermitidos[$mime])) {
+                            $errores[] = "Formato de video no permitido. Utiliza MP4 o WebM.";
+                            break 2;
+                        }
+
+                        // Validar extensión
+                        $extension = strtolower(
+                            pathinfo($nombreOriginal, PATHINFO_EXTENSION)
+                        );
+
+                        if ($extension !== $tiposPermitidos[$mime]) {
+                            $errores[] = "La extensión del video no coincide con su formato.";
+                            break 2;
+                        }
+
+                        // Directorio de almacenamiento
+                        $directorio = dirname(__DIR__) . '/uploads/cursos/lecciones/';
+
+                        if (
+                            !is_dir($directorio) &&
+                            !mkdir($directorio, 0755, true) &&
+                            !is_dir($directorio)
+                        ) {
+                            $errores[] = "No se pudo crear el directorio de videos de las lecciones.";
+                            break 2;
+                        }
+
+                        // Nombre aleatorio
+                        $nombreArchivo = bin2hex(random_bytes(16)) . '.' . $extension;
+
+                        $destino = $directorio . $nombreArchivo;
+
+                        // Mover archivo al servidor
+                        if (!move_uploaded_file($tmp, $destino)) {
+                            $errores[] = "No fue posible guardar el video de una lección.";
+                            break 2;
+                        }
+
+                        // Registrar el archivo para poder eliminarlo si ocurre un error
+                        $videosLeccionesGuardados[] = $destino;
+
+                        // Ruta pública
+                        $videoLeccion = url(
+                            'uploads/cursos/lecciones/' . $nombreArchivo
+                        );
                     }
 
                     // Validar preguntas
@@ -290,6 +404,7 @@ try {
 
                     $leccionesLimpias[] = [
                         'titulo' => $tituloLeccion,
+                        'video' => $videoLeccion,
                         'preguntas' => $preguntasLimpias
                     ];
                 }
@@ -422,8 +537,17 @@ try {
                 exit;
 
             } catch (Throwable $e) {
+
+                // Eliminar video de presentación
                 if ($videoGuardado && is_file($videoGuardado)) {
                     unlink($videoGuardado);
+                }
+
+                // Eliminar videos de las lecciones
+                foreach ($videosLeccionesGuardados as $archivoVideo) {
+                    if (is_file($archivoVideo)) {
+                        unlink($archivoVideo);
+                    }
                 }
 
                 throw $e;
@@ -431,10 +555,23 @@ try {
         }
     }
 
-    // Eliminar el video si hubo errores de validación
-    if (!empty($errores) && $videoGuardado && is_file($videoGuardado)) {
-        unlink($videoGuardado);
-        $videoGuardado = null;
+    // Eliminar videos si hubo errores de validación
+    if (!empty($errores)) {
+
+        // Video de presentación
+        if ($videoGuardado && is_file($videoGuardado)) {
+            unlink($videoGuardado);
+            $videoGuardado = null;
+        }
+
+        // Videos de las lecciones
+        foreach ($videosLeccionesGuardados as $archivoVideo) {
+            if (is_file($archivoVideo)) {
+                unlink($archivoVideo);
+            }
+        }
+
+        $videosLeccionesGuardados = [];
     }
 
     // ======================================
