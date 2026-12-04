@@ -13,6 +13,61 @@ AuthMiddleware::requiereRol([
 
 $idUsuario = AuthMiddleware::obtenerUsuarioId();
 $rol = AuthMiddleware::obtenerRol();
+$tablero = new Tablero();
+
+$mensajeCategoria = "";
+$tipoMensajeCategoria = "";
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+
+    if ($rol !== "Administrador") {
+        http_response_code(403);
+        exit("No tienes permisos para crear categorías.");
+    }
+
+    $nombreCategoria = trim(
+        $_POST["nombre_categoria"] ?? ""
+    );
+
+    $descripcionCategoria = trim(
+        $_POST["descripcion"] ?? ""
+    );
+
+    if ($nombreCategoria === "") {
+        $mensajeCategoria = "El nombre de la categoría es obligatorio.";
+        $tipoMensajeCategoria = "error";
+
+    } else {
+
+        try {
+            $resultado = $tablero->crearCategoria(
+                $nombreCategoria,
+                $descripcionCategoria,
+                $idUsuario
+            );
+
+            if ($resultado) {
+                $mensajeCategoria = "Categoría creada correctamente.";
+                $tipoMensajeCategoria = "success";
+            }
+
+        } catch (PDOException $e) {
+
+            error_log(
+                "Error al crear categoría: " . $e->getMessage()
+            );
+
+            if ($e->getCode() === "23000") {
+                $mensajeCategoria = "Ya existe una categoría con ese nombre.";
+            } else {
+                $mensajeCategoria = "No se pudo registrar la categoría.";
+            }
+
+            $tipoMensajeCategoria = "error";
+        }
+    }
+}
+
 
 try {
     $database = new Database();
@@ -45,7 +100,7 @@ try {
         exit("La sesión no coincide con el rol actual de la cuenta.");
     }
 
-    $tablero = new Tablero();
+    
 
     $datos = [
         "usuario" => [
@@ -64,6 +119,11 @@ try {
             $idUsuario,
             $rol
         ),
+        "todosLosCursos" => $rol === "Administrador"
+            ? $tablero->obtenerTodosLosCursos()
+            : [],
+        "mensajeCategoria" => $mensajeCategoria,
+        "tipoMensajeCategoria" => $tipoMensajeCategoria,
         "actividad" => $tablero->obtenerActividad(
             $idUsuario,
             $rol

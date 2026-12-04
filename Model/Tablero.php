@@ -356,4 +356,88 @@ class Tablero
 
         return $actividad;
     }
+
+    public function obtenerTodosLosCursos(): array
+    {
+        $sql = "
+            SELECT
+                c.id_curso AS id,
+                c.nombre_curso AS titulo,
+                cat.nombre_categoria AS categoria,
+                CONCAT(u.nombre, ' ', u.apellidos) AS instructor,
+                c.estatus,
+                COUNT(DISTINCT CASE
+                    WHEN i.estatus = 'Activa'
+                    THEN i.id_estudiante
+                END) AS estudiantes
+            FROM cursos c
+            INNER JOIN categorias cat
+                ON cat.id_categoria = c.id_categoria
+            INNER JOIN usuarios u
+                ON u.id_usuario = c.id_instructor
+            LEFT JOIN inscripciones i
+                ON i.id_curso = c.id_curso
+            GROUP BY
+                c.id_curso,
+                c.nombre_curso,
+                cat.nombre_categoria,
+                u.nombre,
+                u.apellidos,
+                c.estatus
+            ORDER BY c.id_curso DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+
+        $cursos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($cursos as &$curso) {
+            $curso["id"] = (int) $curso["id"];
+            $curso["estudiantes"] = (int) $curso["estudiantes"];
+            $curso["estatus"] = (bool) $curso["estatus"];
+        }
+
+        unset($curso);
+
+        return $cursos;
+    }
+
+    public function crearCategoria(
+        string $nombre,
+        string $descripcion,
+        int $idAdministrador
+    ): bool {
+
+        $nombre = trim($nombre);
+        $descripcion = trim($descripcion ?? "");
+
+        if ($nombre === "" || $idAdministrador <= 0) {
+            return false;
+        }
+
+        $sql = "
+            INSERT INTO categorias (
+                nombre_categoria,
+                descripcion,
+                id_usuario_creacion
+            )
+            VALUES (
+                :nombre,
+                :descripcion,
+                :administrador
+            )
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        return $stmt->execute([
+            "nombre" => $nombre,
+            "descripcion" => $descripcion !== ""
+                ? $descripcion
+                : null,
+            "administrador" => $idAdministrador
+        ]);
+    }
+
 }

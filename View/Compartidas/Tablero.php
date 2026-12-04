@@ -13,6 +13,10 @@ $estadisticas = $datos["estadisticas"] ?? [];
 $cursos = $datos["cursos"] ?? [];
 $actividad = $datos["actividad"] ?? [];
 
+$todosLosCursos = $datos["todosLosCursos"] ?? [];
+$mensajeCategoria = $datos["mensajeCategoria"] ?? "";
+$tipoMensajeCategoria = $datos["tipoMensajeCategoria"] ?? "";
+
 $nombre = $usuario["nombre"] ?? "Usuario";
 $apellido = $usuario["apellido"] ?? "";
 $rol = $usuario["rol"] ?? "Usuario";
@@ -239,20 +243,9 @@ $inicial = mb_strtoupper(
             ================================================== -->
 
             <?php if ($rol === "Estudiante"): ?>
-
-
-                <!-- =============================================
-                     ESTUDIANTE
-                ============================================== -->
-
                 <section class="dashboard-section">
-
-
                     <div class="dashboard-section__header">
-
-
                         <div>
-
                             <h2>
                                 Continúa aprendiendo
                             </h2>
@@ -260,175 +253,86 @@ $inicial = mb_strtoupper(
                             <p>
                                 Retoma tus cursos donde los dejaste.
                             </p>
-
                         </div>
-
 
                         <a href="../Estudiante/Cursos.php">
                             Ver todos
                         </a>
-
                     </div>
 
-
                     <div class="student-courses">
-
-
                         <?php foreach ($cursos as $curso): ?>
-
-
                             <article class="student-course">
-
-
-                                <div
-                                    class="
-                                        student-course__image
-                                        <?= htmlspecialchars(
-                                            $curso["color"] ?? "purple"
-                                        ) ?>
-                                    "
-                                >
-
+                                <div class="student-course__image
+                                <?= htmlspecialchars($curso["color"] ?? "purple") ?>">
                                     <span>
-
                                         <?= htmlspecialchars(
                                             $curso["categoria"]
                                         ) ?>
-
                                     </span>
-
                                 </div>
 
-
-                                <div
-                                    class="
-                                        student-course__content
-                                    "
-                                >
-
-
+                                <div class="student-course__content">
                                     <div>
-
-                                        <span
-                                            class="course-category"
-                                        >
-
+                                        <span class="course-category">
                                             <?= htmlspecialchars(
                                                 $curso["categoria"]
                                             ) ?>
-
                                         </span>
 
-
                                         <h3>
-
                                             <?= htmlspecialchars(
                                                 $curso["titulo"]
                                             ) ?>
-
                                         </h3>
 
-
                                         <p>
-
                                             Instructor:
-
                                             <?= htmlspecialchars(
                                                 $curso["instructor"]
                                             ) ?>
-
                                         </p>
-
                                     </div>
 
-
-                                    <div
-                                        class="course-progress"
-                                    >
-
-
-                                        <div
-                                            class="
-                                                course-progress__header
-                                            "
-                                        >
-
+                                    <div class="course-progress">
+                                        <div class="course-progress__header">
                                             <span>
                                                 Progreso
                                             </span>
 
-
                                             <strong>
-
                                                 <?= htmlspecialchars(
                                                     $curso["progreso"]
                                                 ) ?>%
-
                                             </strong>
-
                                         </div>
 
-
                                         <div class="progress-bar">
-
                                             <span
                                                 style="
                                                     width:
                                                     <?= htmlspecialchars(
                                                         $curso["progreso"]
-                                                    ) ?>%;
-                                                "
+                                                    ) ?>%;"
                                             ></span>
-
                                         </div>
-
-
                                     </div>
-
-
                                 </div>
 
-
-                                <div
-                                    class="
-                                        student-course__action
-                                    "
-                                >
+                                <div class="student-course__action">
                                     <a href="<?= htmlspecialchars(url('Controller/AprenderCursoController.php?id=' . $curso['id']), ENT_QUOTES, 'UTF-8') ?>"
                                         class="btn btn--primary">
                                         Continuar
                                     </a>
                                 </div>
-
-
                             </article>
-
-
                         <?php endforeach; ?>
-
-
                     </div>
-
-
                 </section>
-
-
-
             <?php elseif ($rol === "Instructor"): ?>
-
-
-                <!-- =============================================
-                     INSTRUCTOR
-                ============================================== -->
-
                 <section class="dashboard-section">
-
-
                     <div class="dashboard-section__header">
-
-
                         <div>
-
                             <h2>
                                 Mis cursos
                             </h2>
@@ -436,135 +340,212 @@ $inicial = mb_strtoupper(
                             <p>
                                 Administra los cursos que has creado.
                             </p>
-
                         </div>
 
-
-                        <a
-                            href="../Instructor/MisCursos.php"
-                        >
+                        <a href="../Instructor/MisCursos.php">
                             Ver todos
                         </a>
-
-
                     </div>
 
-
                     <div class="student-courses">
-
-
                         <?php foreach ($cursos as $curso): ?>
-
-
                             <article class="student-course">
-
-
-                                <div
-                                    class="
-                                        student-course__image
-                                        <?= htmlspecialchars(
-                                            $curso["color"] ?? "purple"
-                                        ) ?>
-                                    "
-                                >
-
+                                <div class="
+                                    student-course__image
+                                    <?= htmlspecialchars(
+                                        $curso["color"] ?? "purple"
+                                    ) ?>
+                                ">
                                     <span>
                                         <?= htmlspecialchars(
                                             $curso["categoria"]
                                         ) ?>
                                     </span>
-
                                 </div>
-
 
                                 <div
                                     class="
                                         student-course__content
-                                    "
-                                >
-
-
-                                    <span
-                                        class="course-category"
-                                    >
-
+                                ">
+                                    <span class="course-category">
                                         <?= htmlspecialchars(
                                             $curso["categoria"]
                                         ) ?>
-
                                     </span>
 
-
                                     <h3>
-
                                         <?= htmlspecialchars(
                                             $curso["titulo"]
                                         ) ?>
-
                                     </h3>
 
-
                                     <p>
-
                                         <?= htmlspecialchars(
                                             $curso["estudiantes"] ?? 0
                                         ) ?>
-
                                         estudiantes inscritos
-
                                     </p>
-
-
                                 </div>
-
 
                                 <div
                                     class="
                                         student-course__action
-                                    "
-                                >
-
-                                    <a
-                                        href="../Instructor/MisCursos.php?id=<?= urlencode($curso["id"]) ?>"
-                                        class="btn btn--primary"
-                                    >
+                                ">
+                                    <a href="../Instructor/MisCursos.php?id=<?= urlencode($curso["id"]) ?>"
+                                        class="btn btn--primary">
                                         Administrar
                                     </a>
-
                                 </div>
-
-
                             </article>
-
-
                         <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php elseif ($rol === "Administrador"): ?>
+                <section class="dashboard-section">
 
-
+                    <div class="dashboard-section__header">
+                        <div>
+                            <h2>Crear categoría</h2>
+                            <p>
+                                Agrega nuevas categorías para organizar los cursos.
+                            </p>
+                        </div>
                     </div>
 
+                    <?php if ($mensajeCategoria !== ""): ?>
+
+                        <div class="alert alert--<?= htmlspecialchars($tipoMensajeCategoria) ?>">
+                            <?= htmlspecialchars($mensajeCategoria) ?>
+                        </div>
+
+                    <?php endif; ?>
+
+                    <form method="POST" action="" class="category-form">
+
+                        <div class="form-group">
+
+                            <label for="nombre_categoria">
+                                Nombre de la categoría
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nombre_categoria"
+                                name="nombre_categoria"
+                                maxlength="100"
+                                placeholder="Ej. Programación"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="descripcion">
+                                Descripción
+                            </label>
+
+                            <textarea
+                                id="descripcion"
+                                name="descripcion"
+                                rows="3"
+                                placeholder="Describe brevemente esta categoría..."
+                            ></textarea>
+
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="btn btn--primary"
+                        >
+                            Crear categoría
+                        </button>
+
+                    </form>
 
                 </section>
 
-
-
-            <?php elseif ($rol === "Administrador"): ?>
-
-
-                <!-- =============================================
-                     ADMINISTRADOR
-                ============================================== -->
-
+                <!-- CHAT DE TODOS LOS CURSOS -->
                 <section class="dashboard-section">
+                    <div class="dashboard-section__header">
+                        <div>
+                            <h2>Chat de todos los cursos</h2>
 
+                            <p>
+                                Consulta y participa en las conversaciones
+                                de cualquier curso de la plataforma.
+                            </p>
+                        </div>
+
+                        <span>
+                            <?= count($todosLosCursos) ?> cursos
+                        </span>
+                    </div>
+
+                    <div class="student-courses">
+                        <?php if (!empty($todosLosCursos)): ?>
+                            <?php foreach ($todosLosCursos as $curso): ?>
+                                <article class="student-course">
+                                    <div class="student-course__content">
+                                        <span class="course-category">
+                                            <?= htmlspecialchars(
+                                                $curso["categoria"]
+                                            ) ?>
+                                        </span>
+
+                                        <h3>
+                                            <?= htmlspecialchars(
+                                                $curso["titulo"]
+                                            ) ?>
+                                        </h3>
+
+                                        <p>
+                                            Instructor:
+                                            <?= htmlspecialchars(
+                                                $curso["instructor"]
+                                            ) ?>
+                                        </p>
+
+                                        <p>
+                                            <?= (int) $curso["estudiantes"] ?>
+                                            estudiantes inscritos
+                                        </p>
+
+                                        <p>
+                                            Estado:
+                                            <?= $curso["estatus"]
+                                                ? "Publicado"
+                                                : "Inactivo"
+                                            ?>
+                                        </p>
+                                    </div>
+
+                                    <div class="student-course__action">
+                                        <a
+                                            href="../Controller/ChatCursoController.php?id=<?= urlencode($curso['id']) ?>"
+                                            class="btn btn--secondary"
+                                        >
+                                            Chat
+                                        </a>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p>
+                                Todavía no hay cursos registrados.
+                            </p>
+                        <?php endif; ?>
+                    </div>
+                </section>
+
+                <!-- ACTIVIDAD DEL SISTEMA -->
+                <section class="dashboard-section">
 
                     <div class="dashboard-section__header">
 
-
                         <div>
 
-                            <h2>
-                                Actividad del sistema
-                            </h2>
+                            <h2>Actividad del sistema</h2>
 
                             <p>
                                 Resumen general de la plataforma.
@@ -572,72 +553,48 @@ $inicial = mb_strtoupper(
 
                         </div>
 
-
-                        <a
-                            href="../Admin/ConsultaReportes.php"
-                        >
+                        <a href="../Admin/ConsultaReportes.php">
                             Ver reportes
                         </a>
-
 
                     </div>
 
 
                     <div class="student-courses">
 
-
                         <?php foreach ($actividad as $item): ?>
 
-
-                            <article
-                                class="dashboard-panel"
-                            >
-
+                            <article class="dashboard-panel">
 
                                 <div>
 
-                                    <span
-                                        class="course-category"
-                                    >
+                                    <span class="course-category">
 
-                                        <?= htmlspecialchars(
-                                            $item["tipo"]
-                                        ) ?>
+                                        <?= htmlspecialchars($item["tipo"]) ?>
 
                                     </span>
 
-
                                     <h3>
 
-                                        <?= htmlspecialchars(
-                                            $item["titulo"]
-                                        ) ?>
+                                        <?= htmlspecialchars($item["titulo"]) ?>
 
                                     </h3>
 
-
                                     <p>
 
-                                        <?= htmlspecialchars(
-                                            $item["descripcion"]
-                                        ) ?>
+                                        <?= htmlspecialchars($item["descripcion"]) ?>
 
                                     </p>
 
                                 </div>
 
-
                             </article>
-
 
                         <?php endforeach; ?>
 
-
                     </div>
 
-
                 </section>
-
 
             <?php endif; ?>
 
