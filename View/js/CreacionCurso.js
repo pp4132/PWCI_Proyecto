@@ -190,31 +190,36 @@ document.addEventListener("DOMContentLoaded", () => {
         leccion.className = "lesson";
 
         leccion.innerHTML = `
-            <div class="lesson__header">
+            <div class="colm">
+                <div class="lesson__header">
 
-                <span class="lesson__icon">▶</span>
+                    <span class="lesson__icon">▶</span>
 
-                <input
-                    type="text"
-                    placeholder="Nombre de la lección"
-                    maxlength="200"
-                    required
-                >
+                    <input
+                        type="text"
+                        placeholder="Nombre de la lección"
+                        maxlength="200"
+                        required
+                    >
 
-                <button type="button" class="lesson__menu remove-lesson">×</button>
+                    <button type="button" class="lesson__menu remove-lesson">×</button>
 
-            </div>
+                </div>
 
-            <div class="lesson-video-field">
-                <label>Video de la lección</label>
+                <div class="lesson-video-field">
+                    <label>Video de la lección</label>
 
-                <input
-                    type="file"
-                    class="lesson-video-file"
-                    accept="video/mp4,video/webm"
-                >
+                    <small>
+                        <input
+                            type="file"
+                            class="lesson-video-file"
+                            accept="video/mp4,video/webm"
+                            required
+                        >
+                    </small>
 
-                <small>Selecciona un video MP4 o WebM.</small>
+                    <small>Selecciona un video MP4 o WebM.</small>
+                </div>
             </div>
 
             <div class="quiz-builder">

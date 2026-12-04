@@ -404,7 +404,7 @@
                                                             class="lesson-video-file"
                                                             accept="video/mp4,video/webm"
                                                             required>
-                                                    </smal>
+                                                    </small>
                                                     
                                                     <small>Selecciona un video MP4 o WebM.</small>
                                                 </div>
