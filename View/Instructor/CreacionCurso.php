@@ -25,138 +25,68 @@
 ?>
 
 <!DOCTYPE html>
-
 <html lang="es">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>
         Crear curso | Academia
     </title>
 
-
-    <!-- CSS GENERAL -->
-     <link rel="stylesheet"
-        href="<?= url('View/css/Style.css') ?>">
-
-    <link rel="stylesheet"
-        href="<?= url('View/css/Tablero.css') ?>">
-
-    <link rel="stylesheet"
-        href="<?= url('View/css/CreacionCurso.css') ?>">
-
+     <link rel="stylesheet" href="<?= url('View/css/Style.css') ?>">
+    <link rel="stylesheet" href="<?= url('View/css/Tablero.css') ?>">
+    <link rel="stylesheet" href="<?= url('View/css/CreacionCurso.css') ?>">
 </head>
-
 
 <body class="dashboard-body">
 
-
 <div class="dashboard">
-
-
-    <!-- =====================================================
-         SIDEBAR
-    ====================================================== -->
      <?php require_once __DIR__ . "/../Compartidas/SideBar.php"; ?>
 
     <!-- =====================================================
          CONTENIDO PRINCIPAL
     ====================================================== -->
-
     <main class="dashboard-main">
 
-
         <!-- HEADER -->
-
         <header class="dashboard-header">
-
-
-            <button
-                type="button"
-                class="mobile-menu"
-                id="mobileMenu"
-            >
+            <button type="button" class="mobile-menu" id="mobileMenu">
                 ☰
             </button>
 
-
             <div class="dashboard-header__search">
-
                 <span>🔍</span>
-
-                <input
-                    type="search"
-                    placeholder="Buscar cursos..."
-                >
-
+                <input type="search" placeholder="Buscar cursos...">
             </div>
-
 
             <div class="dashboard-header__actions">
-
-
-                <button
-                    type="button"
-                    class="notification-button"
-                    aria-label="Notificaciones"
-                >
-
+                <button type="button" class="notification-button" aria-label="Notificaciones">
                     ♢
-
                     <span>2</span>
-
                 </button>
 
-
                 <div class="header-user">
-
-
                     <div class="header-user__avatar">
-
                         <?= htmlspecialchars($inicial) ?>
-
                     </div>
-
 
                     <div>
-
                         <strong>
-
                             <?= htmlspecialchars($nombre) ?>
-
                         </strong>
 
-
                         <span>
-
                             <?= htmlspecialchars($rol) ?>
-
                         </span>
-
                     </div>
-
-
                 </div>
-
-
             </div>
-
-
         </header>
-
-
 
         <!-- =====================================================
              CONTENIDO
         ====================================================== -->
-
         <div class="dashboard-content create-course">
             <!-- ENCABEZADO -->
             <section class="create-course__header">
@@ -442,7 +372,7 @@
                                             ?>
 
                                             <div class="lesson">
-
+                                                <div class="colm">
                                                 <div class="lesson__header">
 
                                                     <span class="lesson__icon">▶</span>
@@ -464,24 +394,24 @@
                                                     </button>
 
                                                 </div>
-                                                    <br>
-                                                    <div class="lesson-video-field">
-                                                        <label>Video de la lección</label>
 
+                                                <div class="lesson-video-field">
+                                                    <label>Video de la lección</label>
+                                                        
+                                                    <small>
                                                         <input
                                                             type="file"
                                                             class="lesson-video-file"
                                                             accept="video/mp4,video/webm"
-                                                        >
-
-                                                        <small>Selecciona un video MP4 o WebM.</small>
-                                                    </div>
-
+                                                            required>
+                                                    </smal>
+                                                    
+                                                    <small>Selecciona un video MP4 o WebM.</small>
+                                                </div>
+                                                </div>
 
                                                 <div class="quiz-builder">
-
                                                     <div class="quiz-builder__header">
-
                                                         <div>
                                                             <strong>Cuestionario de la lección</strong>
                                                             <small>Agrega preguntas para evaluar al estudiante.</small>

@@ -147,7 +147,7 @@
 .create-card__body {
 
     padding:
-        24px;
+        18px;
 }
 
 
@@ -357,7 +357,6 @@
 ========================================= */
 
 .modules {
-
     display:
         flex;
 
@@ -365,7 +364,7 @@
         column;
 
     gap:
-        14px;
+        10px;
 }
 
 
@@ -734,10 +733,14 @@
     background: #ffffff;
 }
 
+.colm{
+    display: block;
+}
+
 .lesson__header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .lesson__header input {
@@ -947,7 +950,6 @@
         width:
             100%;
     }
-
 
     .price-input {
 
