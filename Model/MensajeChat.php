@@ -145,6 +145,9 @@ class MensajeChat
                     m.id_usuario,
                     m.mensaje,
                     m.fecha_mensaje,
+                    m.eliminado,
+                    m.eliminado_por,
+                    m.fecha_eliminacion,
                     u.nombre,
                     u.apellidos,
                     u.foto
@@ -153,7 +156,7 @@ class MensajeChat
                     ON u.id_usuario = m.id_usuario
                 WHERE m.id_curso = :curso
                 ORDER BY m.fecha_mensaje ASC,
-                         m.id_mensaje ASC
+                        m.id_mensaje ASC
                 LIMIT 300";
 
         $consulta = $this->conexion->prepare($sql);
@@ -186,5 +189,36 @@ class MensajeChat
             "usuario" => $idUsuario,
             "mensaje" => $mensaje
         ]);
+    }
+
+    /**
+     * Eliminar lógicamente un mensaje.
+     * La autorización de administrador también se valida
+     * obligatoriamente desde el controlador.
+     */
+    public function eliminarMensaje(
+        int $idMensaje,
+        int $idCurso,
+        int $idAdministrador
+    ): bool {
+
+        $sql = "UPDATE mensajes_chat
+                SET
+                    eliminado = 1,
+                    eliminado_por = :administrador,
+                    fecha_eliminacion = NOW()
+                WHERE id_mensaje = :mensaje
+                AND id_curso = :curso
+                AND eliminado = 0";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            "administrador" => $idAdministrador,
+            "mensaje" => $idMensaje,
+            "curso" => $idCurso
+        ]);
+
+        return $consulta->rowCount() > 0;
     }
 }

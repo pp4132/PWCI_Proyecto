@@ -216,6 +216,7 @@ $inicial = mb_strtoupper(
                         data-endpoint="<?= chatEscapar($endpointChat) ?>"
                         data-course="<?= (int) $idCurso ?>"
                         data-user="<?= (int) $idUsuario ?>"
+                        data-role="<?= chatEscapar($rol) ?>"
                     >
 
                         <?php if (empty($mensajes)): ?>
@@ -255,7 +256,13 @@ $inicial = mb_strtoupper(
                                         <?php endif; ?>
 
                                         <div class="message__bubble">
-                                            <?= nl2br(chatEscapar($mensaje["mensaje"])) ?>
+                                            <?php if ((int) ($mensaje["eliminado"] ?? 0) === 1): ?>
+                                                <em class="message-deleted">
+                                                    Este comentario fue eliminado por un administrador.
+                                                </em>
+                                            <?php else: ?>
+                                                <?= nl2br(chatEscapar($mensaje["mensaje"])) ?>
+                                            <?php endif; ?>
                                         </div>
 
                                         <small class="message__time">
@@ -264,6 +271,20 @@ $inicial = mb_strtoupper(
                                             ) ?>
                                         </small>
 
+                                        <?php if (
+                                            $rol === "Administrador" &&
+                                            (int) ($mensaje["eliminado"] ?? 0) === 0
+                                        ): ?>
+                                            <button
+                                                type="button"
+                                                class="message-delete"
+                                                data-id-mensaje="<?= (int) $mensaje["id_mensaje"] ?>"
+                                                title="Eliminar comentario"
+                                                aria-label="Eliminar comentario"
+                                            >
+                                                🗑 Eliminar
+                                            </button>
+                                        <?php endif; ?>
                                     </div>
 
                                 </div>

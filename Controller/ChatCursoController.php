@@ -151,6 +151,99 @@ if ($accion !== "") {
         exit;
     }
 
+    // ==========================================
+    // ELIMINAR MENSAJE (SOLO ADMINISTRADOR)
+    // ==========================================
+    if ($accion === "eliminar" && $_SERVER["REQUEST_METHOD"] === "POST") {
+
+        // Verificar rol
+        if ($rol !== "Administrador") {
+            http_response_code(403);
+
+            echo json_encode([
+                "success" => false,
+                "error" => "No tienes permisos para eliminar mensajes."
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+        }
+
+        // Verificar CSRF
+        $tokenRecibido = $_SERVER["HTTP_X_CSRF_TOKEN"] ?? "";
+
+        if (
+            !is_string($tokenRecibido) ||
+            !hash_equals($tokenCSRF, $tokenRecibido)
+        ) {
+            http_response_code(403);
+
+            echo json_encode([
+                "success" => false,
+                "error" => "Token de seguridad inválido."
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+        }
+
+        // Validar identificador del mensaje
+        $idMensaje = filter_var(
+            $_POST["id_mensaje"] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$idMensaje || $idMensaje <= 0) {
+            http_response_code(400);
+
+            echo json_encode([
+                "success" => false,
+                "error" => "Mensaje no válido."
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+        }
+
+        try {
+
+            $eliminado = $modeloChat->eliminarMensaje(
+                $idMensaje,
+                $idCurso,
+                $idUsuario
+            );
+
+            if (!$eliminado) {
+                http_response_code(404);
+
+                echo json_encode([
+                    "success" => false,
+                    "error" => "El mensaje no existe o ya fue eliminado."
+                ], JSON_UNESCAPED_UNICODE);
+
+                exit;
+            }
+
+            echo json_encode([
+                "success" => true,
+                "mensaje" => "Comentario eliminado correctamente.",
+                "id_mensaje" => $idMensaje
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+
+        } catch (Throwable $e) {
+
+            error_log($e->getMessage());
+
+            http_response_code(500);
+
+            echo json_encode([
+                "success" => false,
+                "error" => "No se pudo eliminar el comentario."
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+        }
+    }
+
     // Enviar mensaje
     if ($accion === "enviar" && $_SERVER["REQUEST_METHOD"] === "POST") {
 

@@ -236,15 +236,14 @@ $resenas = [];
                                 Acceso completo al curso
                             </p>
 
-                            <!-- BOTÓN -->
+                            <!-- BOTONES PARA PAGAR LA INSCRIPCIÓN -->
                             
-                            <button
-                                type="button"
-                                id="btn-inscribirse"
-                                data-curso-id="<?= (int) $curso["id"] ?>"
-                                class="btn btn--primary btn--large"
-                            >
-                                Inscribirme ahora
+                            <button type="button" id="btn-inscribirse" data-curso-id="<?= (int) $curso["id"] ?>" class="btn btn--primary btn--large">
+                                Pagar con Stripe
+                            </button>
+
+                            <button type="button" id="btn-paypal" data-curso-id="<?= (int) $curso['id'] ?>" class="btn btn--primary btn--large">
+                                Pagar con PayPal
                             </button>
 
                             <p id="mensaje-pago" role="status"></p>
@@ -531,6 +530,8 @@ $resenas = [];
 
     <?php include("../Compartidas/Footer.php")?>
 
+
+    <!--PARA LA API DE RESEÑAS-->
     <script>        
         const idCurso = <?= (int) $curso["id"] ?>;
 
@@ -824,6 +825,8 @@ $resenas = [];
 
         });
     </script>
+
+    <!--PARA EL PAGO CON STRIPE-->
     <script>        
         const botonInscripcion = document.getElementById('btn-inscribirse');
         const mensajePago = document.getElementById('mensaje-pago');
@@ -869,6 +872,48 @@ $resenas = [];
             } catch (error) {
                 mensajePago.textContent = error.message;
                 botonInscripcion.disabled = false;
+            }
+        });
+    </script>
+
+    <!--PARA EL PAGO CON PAYPAL-->
+    <script>
+        document.getElementById('btn-paypal')
+        .addEventListener('click', async function () {
+
+            const boton = this;
+            const idCurso = boton.dataset.cursoId;
+
+            boton.disabled = true;
+            boton.textContent = 'Conectando con PayPal...';
+
+            try {
+                const respuesta = await fetch('../../api/paypal.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id_curso: idCurso
+                    })
+                });
+
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok || !datos.success) {
+                    throw new Error(
+                        datos.message || 'No se pudo iniciar el pago.'
+                    );
+                }
+
+                window.location.href = datos.approval_url;
+
+            } catch (error) {
+                alert(error.message);
+
+                boton.disabled = false;
+                boton.textContent = 'Pagar con PayPal';
             }
         });
     </script>

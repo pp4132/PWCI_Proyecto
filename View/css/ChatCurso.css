@@ -1117,6 +1117,34 @@
     cursor: not-allowed;
 }
 
+/*Mensaje eliminado*/
+.message-deleted {
+    color: #888;
+    font-size: 13px;
+    font-style: italic;
+}
+
+.message-delete {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.message-delete:hover {
+    background: #fecaca;
+}
+
+.message-delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 
 
 /* =========================================

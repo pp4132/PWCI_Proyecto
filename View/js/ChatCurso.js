@@ -11,20 +11,40 @@ document.addEventListener("DOMContentLoaded", () => {
     const endpoint = messagesContainer.dataset.endpoint;
     const idCurso = messagesContainer.dataset.course;
     const idUsuario = messagesContainer.dataset.user;
+    const rol = messagesContainer.dataset.role;
+
+    const esAdministrador = rol === "Administrador";
+
     const token = chatForm.dataset.token;
 
     const input = document.getElementById("mensaje");
     const status = document.getElementById("chatStatus");
     const sendButton = document.getElementById("sendMessage");
 
-    let ultimoMensaje = 0;
     let consultando = false;
 
     function crearElemento(clase, texto) {
+
         const elemento = document.createElement("div");
+
         elemento.className = clase;
         elemento.textContent = texto;
+
         return elemento;
+    }
+
+    async function leerRespuesta(respuesta) {
+
+        try {
+
+            return await respuesta.json();
+
+        } catch (error) {
+
+            throw new Error(
+                "El servidor devolvió una respuesta no válida."
+            );
+        }
     }
 
     function mostrarMensajes(mensajes) {
@@ -36,13 +56,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         messagesContainer.innerHTML = "";
 
-        if (mensajes.length === 0) {
+        if (!Array.isArray(mensajes) || mensajes.length === 0) {
+
             messagesContainer.appendChild(
                 crearElemento(
                     "messages__date",
                     "Inicio de la conversación"
                 )
             );
+
             return;
         }
 
@@ -50,6 +72,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const propio =
                 Number(mensaje.id_usuario) === Number(idUsuario);
+
+            const eliminado =
+                Number(mensaje.eliminado) === 1;
 
             const fila = document.createElement("div");
 
@@ -68,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const contenido = document.createElement("div");
+
             contenido.className = "message";
 
             if (!propio) {
@@ -82,8 +108,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const burbuja = crearElemento(
                 "message__bubble",
-                mensaje.mensaje
+                eliminado
+                    ? "Este comentario fue eliminado por un administrador."
+                    : mensaje.mensaje
             );
+
+            if (eliminado) {
+                burbuja.classList.add("message-deleted");
+            }
 
             const hora = crearElemento(
                 "message__time",
@@ -93,16 +125,30 @@ document.addEventListener("DOMContentLoaded", () => {
             contenido.appendChild(burbuja);
             contenido.appendChild(hora);
 
+            // Solamente el administrador puede moderar.
+            if (esAdministrador && !eliminado) {
+
+                const botonEliminar = document.createElement("button");
+
+                botonEliminar.type = "button";
+                botonEliminar.className = "message-delete";
+
+                botonEliminar.dataset.idMensaje =
+                    mensaje.id_mensaje;
+
+                botonEliminar.textContent = "🗑 Eliminar";
+                botonEliminar.title = "Eliminar comentario";
+
+                contenido.appendChild(botonEliminar);
+            }
+
             fila.appendChild(contenido);
 
             messagesContainer.appendChild(fila);
         });
 
-        const ultimo = mensajes[mensajes.length - 1];
-
-        ultimoMensaje = Number(ultimo.id_mensaje);
-
         if (estabaAbajo) {
+
             messagesContainer.scrollTop =
                 messagesContainer.scrollHeight;
         }
@@ -129,13 +175,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 cache: "no-store"
             });
 
-            const datos = await respuesta.json();
+            const datos = await leerRespuesta(respuesta);
 
             if (!respuesta.ok) {
-                throw new Error(datos.error || "No se pudieron cargar los mensajes.");
+
+                throw new Error(
+                    datos.error || "No se pudieron cargar los mensajes."
+                );
             }
 
             if (datos.success) {
+
                 mostrarMensajes(datos.mensajes);
             }
 
@@ -148,6 +198,10 @@ document.addEventListener("DOMContentLoaded", () => {
             consultando = false;
         }
     }
+
+    // ==========================================
+    // ENVIAR MENSAJES
+    // ==========================================
 
     chatForm.addEventListener("submit", async (evento) => {
 
@@ -166,6 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
         formulario.append("mensaje", mensaje);
 
         sendButton.disabled = true;
+
         status.textContent = "Enviando...";
 
         try {
@@ -179,13 +234,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             });
 
-            const datos = await respuesta.json();
+            const datos = await leerRespuesta(respuesta);
 
             if (!respuesta.ok) {
-                throw new Error(datos.error || "No se pudo enviar el mensaje.");
+
+                throw new Error(
+                    datos.error || "No se pudo enviar el mensaje."
+                );
             }
 
             input.value = "";
+
             status.textContent = "Mensaje enviado.";
 
             await cargarMensajes();
@@ -202,10 +261,81 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Carga inicial
+    // ==========================================
+    // ELIMINAR MENSAJES (SOLO ADMINISTRADOR)
+    // ==========================================
+
+    document.addEventListener("click", async (evento) => {
+
+        const boton = evento.target.closest(".message-delete");
+
+        if (!boton) {
+            return;
+        }
+
+        // Validación adicional en el cliente.
+        if (!esAdministrador) {
+            return;
+        }
+
+        const confirmar = confirm(
+            "¿Estás seguro de que deseas eliminar este comentario?"
+        );
+
+        if (!confirmar) {
+            return;
+        }
+
+        const idMensaje = boton.dataset.idMensaje;
+
+        const datos = new FormData();
+
+        datos.append("accion", "eliminar");
+        datos.append("id_curso", idCurso);
+        datos.append("id_mensaje", idMensaje);
+
+        boton.disabled = true;
+
+        try {
+
+            const respuesta = await fetch(endpoint, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "X-CSRF-Token": token
+                },
+                body: datos
+            });
+
+            const resultado = await leerRespuesta(respuesta);
+
+            if (!respuesta.ok || !resultado.success) {
+
+                throw new Error(
+                    resultado.error ||
+                    "No se pudo eliminar el comentario."
+                );
+            }
+
+            status.textContent =
+                "Comentario eliminado correctamente.";
+
+            await cargarMensajes();
+
+        } catch (error) {
+
+            alert(error.message);
+
+            boton.disabled = false;
+        }
+    });
+
+    // ==========================================
+    // CARGA INICIAL Y ACTUALIZACIÓN AUTOMÁTICA
+    // ==========================================
+
     cargarMensajes();
 
-    // Actualización automática cada 3 segundos
     setInterval(cargarMensajes, 3000);
 
 });
